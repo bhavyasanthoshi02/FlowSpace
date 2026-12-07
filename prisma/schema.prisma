@@ -110,6 +110,7 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
   @@map("sessions")
 }
 
@@ -144,6 +145,7 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+  @@index([expiresAt])
   @@map("verifications")
 }
 
@@ -189,6 +191,11 @@ model FileAsset {
   @@map("file_assets")
 }
 
+// Polymorphic link connecting a reusable FileAsset to any supported module entity.
+// Service-layer invariant (enforced in Prisma transactions):
+// 1. Verify FileAsset exists and belongs to authenticated userId.
+// 2. Verify target entity (targetType, targetId) exists and belongs to the same userId.
+// 3. Delete matching FileAttachment rows inside the same transaction if a target is hard-deleted.
 model FileAttachment {
   id          String           @id @default(uuid())
   userId      String
@@ -227,6 +234,11 @@ model Note {
   @@map("notes")
 }
 
+// Polymorphic link connecting a single Note record to one or more module entities.
+// Service-layer invariant (enforced in Prisma transactions):
+// 1. Verify Note exists and belongs to authenticated userId.
+// 2. Verify target entity (targetType, targetId) exists and belongs to the same userId.
+// 3. Delete matching NoteLink rows inside the same transaction if a target is hard-deleted.
 model NoteLink {
   id         String           @id @default(uuid())
   userId     String
@@ -262,6 +274,7 @@ model TaskRecurrenceRule {
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   tasks Task[]
 
+  @@unique([id, userId])
   @@index([userId, isActive])
   @@map("task_recurrence_rules")
 }
@@ -282,7 +295,10 @@ model Task {
   updatedAt        DateTime     @updatedAt
 
   user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  recurrenceRule TaskRecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
+  // Composite FK (recurrenceRuleId, userId) prevents cross-user recurrence-rule references.
+  // Uses NoAction so deleting a User cascades cleanly while preventing partial NULLing of userId;
+  // deactivate rules via isActive=false or detach tasks before deleting a rule.
+  recurrenceRule TaskRecurrenceRule? @relation(fields: [recurrenceRuleId, userId], references: [id, userId], onDelete: NoAction)
 
   @@index([userId, status, deletedAt])
   @@index([userId, dueAt])
@@ -334,6 +350,7 @@ model Semester {
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   subjects Subject[]
 
+  @@unique([id, userId])
   @@index([userId, deletedAt])
   @@map("semesters")
 }
@@ -352,7 +369,8 @@ model Subject {
   updatedAt  DateTime  @updatedAt
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  // Composite FK (semesterId, userId) prevents linking a Subject to another user's Semester.
+  semester Semester @relation(fields: [semesterId, userId], references: [id, userId], onDelete: Cascade)
 
   @@index([userId, semesterId])
   @@index([userId, deletedAt])
