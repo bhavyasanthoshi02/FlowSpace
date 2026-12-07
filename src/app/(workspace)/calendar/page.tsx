@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/common/ModulePlaceholder";
 import { PageHeader } from "@/components/common/PageHeader";
+import { CalendarWorkspace } from "@/components/calendar/CalendarWorkspace";
 
 export const metadata: Metadata = {
   title: "Calendar",
@@ -11,13 +11,9 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        description="Plan events, academic deadlines, and personal reminders."
+        description="Plan events, academic deadlines, and view your scheduled tasks."
       />
-      <ModulePlaceholder
-        title="Calendar"
-        description="Your unified schedule for events, coursework deadlines, and reminders will live here."
-        icon="calendar"
-      />
+      <CalendarWorkspace />
     </>
   );
 }
