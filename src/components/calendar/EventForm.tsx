@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DatePicker } from "@/components/common/DatePicker";
 import { createCalendarEventSchema } from "@/lib/calendar/validation";
 import styles from "./EventForm.module.css";
 
@@ -156,12 +157,11 @@ export function EventForm({
           <label htmlFor="event-date" className={styles.label}>
             Date
           </label>
-          <input
+          <DatePicker
             id="event-date"
-            type="date"
-            className={styles.input}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
+            placeholder="Select date"
             disabled={isSubmitting}
             required
           />

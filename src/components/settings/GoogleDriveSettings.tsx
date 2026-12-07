@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, HardDrive, Link2, Unlink } from "lucide-react";
+import { CheckCircle2, Link2, Unlink } from "lucide-react";
 import styles from "./GoogleDriveSettings.module.css";
 
 interface DriveStatus {
@@ -12,7 +12,9 @@ interface DriveStatus {
   updatedAt: string | null;
 }
 
-const CALLBACK_MESSAGES: Readonly<Record<string, { type: "success" | "error"; text: string }>> = {
+const CALLBACK_MESSAGES: Readonly<
+  Record<string, { type: "success" | "error"; text: string }>
+> = {
   connected: {
     type: "success",
     text: "Google Drive connected. Your private Flowspace folder is ready.",
@@ -114,46 +116,7 @@ export function GoogleDriveSettings() {
   }
 
   return (
-    <section
-      className={styles.card}
-      aria-labelledby="google-drive-settings-heading"
-    >
-      <div className={styles.headerRow}>
-        <div className={styles.titleBlock}>
-          <div className={styles.iconWrap} aria-hidden="true">
-            <HardDrive size={20} strokeWidth={1.8} />
-          </div>
-          <div>
-            <h2 id="google-drive-settings-heading" className={styles.heading}>
-              Google Drive Storage
-            </h2>
-            <p className={styles.subtitle}>
-              Connect your personal Google Drive to store private study
-              documents and resources in a dedicated Flowspace folder.
-            </p>
-          </div>
-        </div>
-
-        {!isLoading ? (
-          <span
-            className={
-              status?.connected
-                ? styles.badgeConnected
-                : styles.badgeDisconnected
-            }
-          >
-            {status?.connected ? (
-              <>
-                <CheckCircle2 size={14} strokeWidth={2} aria-hidden="true" />
-                Connected
-              </>
-            ) : (
-              "Not connected"
-            )}
-          </span>
-        ) : null}
-      </div>
-
+    <div className={styles.wrapper} aria-label="Google Drive integration">
       {feedback ? (
         <div
           role={feedback.type === "error" ? "alert" : "status"}
@@ -167,79 +130,121 @@ export function GoogleDriveSettings() {
         </div>
       ) : null}
 
-      {isLoading ? (
-        <div className={styles.details}>Checking Google Drive connection...</div>
-      ) : status?.connected ? (
+      <div className={styles.row}>
+        <div className={styles.labelCol}>
+          <span className={styles.label}>Status</span>
+          <span className={styles.hint}>
+            Separate from your Flowspace account login.
+          </span>
+        </div>
+        <div className={styles.controlCol}>
+          {isLoading ? (
+            <span className={styles.muted}>Checking connection...</span>
+          ) : status?.connected ? (
+            <span className={styles.badgeConnected}>
+              <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
+              Connected
+            </span>
+          ) : (
+            <span className={styles.badgeDisconnected}>Not connected</span>
+          )}
+        </div>
+      </div>
+
+      {!isLoading && status?.connected ? (
         <>
-          <div className={styles.details}>
-            <div>
-              Connected account:{" "}
-              <span className={styles.detailStrong}>
+          <div className={styles.row}>
+            <div className={styles.labelCol}>
+              <span className={styles.label}>Connected account</span>
+            </div>
+            <div className={styles.controlCol}>
+              <span className={styles.value}>
                 {status.googleEmail ?? "Connected Google account"}
               </span>
             </div>
-            <div>
-              Access scope:{" "}
-              <span className={styles.detailStrong}>
+          </div>
+
+          <div className={styles.row}>
+            <div className={styles.labelCol}>
+              <span className={styles.label}>Access scope</span>
+            </div>
+            <div className={styles.controlCol}>
+              <span className={styles.value}>
                 Private Flowspace files only (drive.file)
               </span>
             </div>
           </div>
 
-          <div className={styles.actions}>
-            {confirmDisconnect ? (
-              <div className={styles.confirmRow}>
-                <span>Disconnect Google Drive from Flowspace?</span>
-                <button
-                  type="button"
-                  className={styles.dangerButton}
-                  onClick={handleDisconnect}
-                  disabled={isDisconnecting}
-                >
-                  <Unlink size={15} strokeWidth={1.9} aria-hidden="true" />
-                  {isDisconnecting ? "Disconnecting..." : "Confirm disconnect"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => setConfirmDisconnect(false)}
-                  disabled={isDisconnecting}
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={() => setConfirmDisconnect(true)}
+          <div className={styles.row}>
+            <div className={styles.labelCol}>
+              <span className={styles.label}>Connection</span>
+              <span className={styles.hint}>
+                Disconnecting stops new uploads without affecting your login.
+              </span>
+            </div>
+            <div className={styles.controlCol}>
+              {confirmDisconnect ? (
+                <div className={styles.confirmBox}>
+                  <span>Disconnect Google Drive from Flowspace?</span>
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.dangerButton}
+                      onClick={handleDisconnect}
+                      disabled={isDisconnecting}
+                    >
+                      <Unlink size={14} aria-hidden="true" />
+                      {isDisconnecting
+                        ? "Disconnecting..."
+                        : "Confirm disconnect"}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      onClick={() => setConfirmDisconnect(false)}
+                      disabled={isDisconnecting}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => setConfirmDisconnect(true)}
+                  >
+                    <Unlink size={14} aria-hidden="true" />
+                    Disconnect Google Drive
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      ) : !isLoading ? (
+        <div className={styles.row}>
+          <div className={styles.labelCol}>
+            <span className={styles.label}>Connect storage</span>
+            <span className={styles.hint}>
+              Upload, preview, and download private documents in Resource
+              Library.
+            </span>
+          </div>
+          <div className={styles.controlCol}>
+            <div className={styles.actions}>
+              <a
+                href="/api/integrations/google-drive/connect"
+                className={styles.primaryButton}
               >
-                <Unlink size={15} strokeWidth={1.9} aria-hidden="true" />
-                Disconnect Google Drive
-              </button>
-            )}
+                <Link2 size={14} aria-hidden="true" />
+                Connect Google Drive
+              </a>
+            </div>
           </div>
-        </>
-      ) : (
-        <>
-          <div className={styles.details}>
-            Google Drive is not connected yet. Connect your personal Google
-            account to upload, preview, and download private documents in your
-            Resource Library. Connecting Drive is completely separate from your
-            Flowspace login.
-          </div>
-
-          <div className={styles.actions}>
-            <a
-              href="/api/integrations/google-drive/connect"
-              className={styles.primaryButton}
-            >
-              <Link2 size={16} strokeWidth={1.9} aria-hidden="true" />
-              Connect Google Drive
-            </a>
-          </div>
-        </>
-      )}
-    </section>
+        </div>
+      ) : null}
+    </div>
   );
 }
