@@ -42,13 +42,6 @@ export const NAVIGATION_ITEMS: readonly NavItem[] = [
     description: "Write and organize structured rich-text notes.",
   },
   {
-    id: "quick-capture",
-    label: "Quick Capture",
-    href: "/quick-capture",
-    icon: "zap",
-    description: "Capture fleeting thoughts, links, and snippets effortlessly.",
-  },
-  {
     id: "resources",
     label: "Resource Library",
     href: "/resources",

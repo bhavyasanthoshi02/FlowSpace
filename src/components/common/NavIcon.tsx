@@ -8,7 +8,6 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
-  Zap,
   type LucideProps,
 } from "lucide-react";
 import type { NavIconName } from "@/types/navigation";
@@ -34,8 +33,6 @@ export function NavIcon({
       return <GraduationCap size={size} strokeWidth={strokeWidth} {...props} />;
     case "file-text":
       return <FileText size={size} strokeWidth={strokeWidth} {...props} />;
-    case "zap":
-      return <Zap size={size} strokeWidth={strokeWidth} {...props} />;
     case "book-open":
       return <BookOpen size={size} strokeWidth={strokeWidth} {...props} />;
     case "folder-git-2":
