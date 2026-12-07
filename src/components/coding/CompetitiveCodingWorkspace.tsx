@@ -52,7 +52,11 @@ const STATUS_LABELS: Record<ProblemStatusValue, string> = {
   SOLVED: "Solved",
 };
 
-export function CompetitiveCodingWorkspace() {
+export function CompetitiveCodingWorkspace({
+  initialData,
+}: {
+  initialData?: CodingDashboardResponse;
+} = {}) {
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<"overview" | "tracker">(
@@ -89,6 +93,13 @@ export function CompetitiveCodingWorkspace() {
     text: string;
   } | null>(null);
 
+  const isDefaultQuery =
+    !search.trim() &&
+    !platformFilter &&
+    !difficultyFilter &&
+    !statusFilter &&
+    sort === "recent";
+
   const dashboardQuery = useQuery<CodingDashboardResponse>({
     queryKey: [
       "coding-dashboard",
@@ -98,6 +109,7 @@ export function CompetitiveCodingWorkspace() {
       statusFilter,
       sort,
     ],
+    initialData: isDefaultQuery ? initialData : undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ sort });
       if (search.trim()) params.set("search", search.trim());

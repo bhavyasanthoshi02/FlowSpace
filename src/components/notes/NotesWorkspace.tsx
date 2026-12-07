@@ -1,11 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Search, Trash2, X } from "lucide-react";
 import type { LinkedSubjectRef, NoteItem } from "@/lib/notes/service";
-import { NoteEditor } from "./NoteEditor";
 import styles from "./NotesWorkspace.module.css";
+
+const NoteEditor = dynamic(
+  () => import("./NoteEditor").then((mod) => mod.NoteEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className={styles.emptyState}>Loading editor...</div>
+    ),
+  },
+);
 
 interface NotesResponse {
   notes: NoteItem[];
@@ -23,7 +33,11 @@ function formatUpdatedAt(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function NotesWorkspace() {
+export function NotesWorkspace({
+  initialData,
+}: {
+  initialData?: NotesResponse;
+} = {}) {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -48,8 +62,11 @@ export function NotesWorkspace() {
     revision: number;
   } | null>(null);
 
+  const isDefaultNotesQuery = !search.trim() && !subjectFilter;
+
   const notesQuery = useQuery<NotesResponse>({
     queryKey: ["notes", search.trim(), subjectFilter],
+    initialData: isDefaultNotesQuery ? initialData : undefined,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());

@@ -89,10 +89,39 @@ export async function getCodingDashboard(
   const [profilesRaw, allProblemsRaw] = await Promise.all([
     prisma.codingProfile.findMany({
       where: { userId },
+      select: {
+        id: true,
+        platform: true,
+        username: true,
+        profileUrl: true,
+        avatarUrl: true,
+        rating: true,
+        globalRank: true,
+        problemsSolved: true,
+        easySolved: true,
+        mediumSolved: true,
+        hardSolved: true,
+        contestsAttended: true,
+        badges: true,
+        lastSyncedAt: true,
+      },
     }),
     prisma.codingProblem.findMany({
       where: { userId, deletedAt: null, archivedAt: null },
       orderBy: { updatedAt: "desc" },
+      take: 300,
+      select: {
+        id: true,
+        title: true,
+        platform: true,
+        problemUrl: true,
+        difficulty: true,
+        status: true,
+        notes: true,
+        solvedAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     }),
   ]);
 

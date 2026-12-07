@@ -2,30 +2,15 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  BookOpen,
-  Calendar,
-  CheckSquare,
-  Code2,
-  FileText,
-  FolderGit2,
-  Library,
-} from "lucide-react";
-import { useSession } from "@/lib/auth-client";
+import { ArrowRight } from "lucide-react";
 import { useLocalTime } from "@/hooks/useLocalTime";
 import type { DashboardOverviewData } from "@/lib/dashboard/service";
 import styles from "./DashboardOverview.module.css";
 
-const QUICK_LINKS = [
-  { label: "My Tasks", href: "/tasks", icon: CheckSquare },
-  { label: "Calendar", href: "/calendar", icon: Calendar },
-  { label: "My Semester", href: "/semester", icon: BookOpen },
-  { label: "My Notes", href: "/notes", icon: FileText },
-  { label: "Resource Library", href: "/resources", icon: Library },
-  { label: "My Projects", href: "/projects", icon: FolderGit2 },
-  { label: "Competitive Coding", href: "/coding", icon: Code2 },
-] as const;
+interface DashboardOverviewProps {
+  userName?: string | null;
+  initialData?: DashboardOverviewData;
+}
 
 function formatEventTime(iso: string): string {
   const date = new Date(iso);
@@ -46,14 +31,17 @@ function formatRelativeTime(iso: string): string {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-export function DashboardOverview() {
+export function DashboardOverview({
+  userName,
+  initialData,
+}: DashboardOverviewProps) {
   const { greeting, formattedDate, quote, isReady } = useLocalTime();
-  const { data: session } = useSession();
 
-  const firstName = session?.user?.name?.trim().split(/\s+/)[0] || null;
+  const firstName = userName?.trim().split(/\s+/)[0] || null;
 
   const { data, isLoading, isError, error } = useQuery<DashboardOverviewData>({
     queryKey: ["dashboard-overview"],
+    initialData,
     queryFn: async () => {
       const start = new Date();
       start.setHours(0, 0, 0, 0);
@@ -303,26 +291,6 @@ export function DashboardOverview() {
             ))}
           </div>
         )}
-      </section>
-
-      {/* F. Quick Navigation */}
-      <section className={styles.quickNav} aria-label="Quick navigation">
-        <h2 className={styles.sectionTitle}>Quick Navigation</h2>
-        <div className={styles.shortcutRow}>
-          {QUICK_LINKS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={styles.shortcutPill}
-              >
-                <Icon size={14} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
       </section>
     </div>
   );

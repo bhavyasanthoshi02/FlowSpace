@@ -54,7 +54,13 @@ export async function listUserNotes(
         archivedAt: null,
       },
       orderBy: { updatedAt: "desc" },
-      include: {
+      take: 100,
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        createdAt: true,
+        updatedAt: true,
         links: {
           where: {
             userId,

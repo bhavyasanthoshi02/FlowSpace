@@ -43,6 +43,145 @@ select {
   color: inherit;
 }
 
+/* Standardized Form Controls */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="url"],
+input[type="search"],
+input[type="number"],
+input[type="time"],
+textarea,
+select {
+  background-color: var(--color-off-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+input[type="text"]::placeholder,
+input[type="email"]::placeholder,
+input[type="password"]::placeholder,
+input[type="url"]::placeholder,
+input[type="search"]::placeholder,
+input[type="number"]::placeholder,
+textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+input[type="text"]:hover:not(:disabled),
+input[type="email"]:hover:not(:disabled),
+input[type="password"]:hover:not(:disabled),
+input[type="url"]:hover:not(:disabled),
+input[type="search"]:hover:not(:disabled),
+input[type="number"]:hover:not(:disabled),
+input[type="time"]:hover:not(:disabled),
+textarea:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--color-sage);
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="url"]:focus,
+input[type="search"]:focus,
+input[type="number"]:focus,
+input[type="time"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--color-sage);
+  box-shadow: 0 0 0 3px var(--color-sage-soft);
+}
+
+input:disabled,
+textarea:disabled,
+select:disabled {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+/* Consistent custom dropdown chevron across all selects */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 34px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23343A35' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 14px 14px;
+  cursor: pointer;
+}
+
+select option {
+  background-color: var(--color-off-white);
+  color: var(--color-text-primary);
+}
+
+/* Flowspace-themed dropdown popup menu (replaces OS blue highlight) */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+
+  select::picker(select) {
+    margin-top: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid rgba(52, 58, 53, 0.14);
+    background-color: #FFFCF8;
+    color: #343A35;
+    box-shadow: 0 10px 26px rgba(52, 58, 53, 0.1);
+  }
+
+  select option {
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #343A35;
+    background-color: transparent;
+    transition: background-color 120ms ease;
+  }
+
+  select option:hover,
+  select option:focus {
+    background-color: rgba(163, 184, 157, 0.22);
+    color: #343A35;
+  }
+
+  select option:checked {
+    background-color: rgba(246, 181, 143, 0.34);
+    color: #343A35;
+    font-weight: 700;
+  }
+
+  select option::checkmark {
+    color: #343A35;
+    font-size: 0.78rem;
+  }
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-apricot);
+  cursor: pointer;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -55,7 +194,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-apricot);
+  outline: 2px solid var(--color-sage);
   outline-offset: 2px;
 }
 

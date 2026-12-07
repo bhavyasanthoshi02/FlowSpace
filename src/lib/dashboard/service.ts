@@ -60,26 +60,23 @@ export async function getDashboardOverview(
   const now = new Date();
 
   const [
-    tasksDueTodayRows,
-    pendingTasksCount,
-    upcomingEventsCount,
-    todayEventsRows,
+    activeTasksRows,
+    upcomingEventsRows,
     currentSemesterRow,
     recentTasks,
     recentNotes,
     recentProjects,
     recentFiles,
   ] = await Promise.all([
+    // Single query for all active tasks (used for both pendingTasks count and tasksDueToday)
     prisma.task.findMany({
       where: {
         userId,
         deletedAt: null,
         archivedAt: null,
         status: { in: ["TODO", "IN_PROGRESS"] },
-        dueAt: { gte: dayStart, lte: dayEnd },
       },
       orderBy: { dueAt: "asc" },
-      take: 8,
       select: {
         id: true,
         title: true,
@@ -87,31 +84,15 @@ export async function getDashboardOverview(
         priority: true,
       },
     }),
-    prisma.task.count({
-      where: {
-        userId,
-        deletedAt: null,
-        archivedAt: null,
-        status: { in: ["TODO", "IN_PROGRESS"] },
-      },
-    }),
-    prisma.calendarEvent.count({
-      where: {
-        userId,
-        deletedAt: null,
-        archivedAt: null,
-        startsAt: { gte: now },
-      },
-    }),
+    // Single query for events from start of today onward (used for both todayEvents and upcomingEvents count)
     prisma.calendarEvent.findMany({
       where: {
         userId,
         deletedAt: null,
         archivedAt: null,
-        startsAt: { gte: dayStart, lte: dayEnd },
+        startsAt: { gte: dayStart },
       },
       orderBy: { startsAt: "asc" },
-      take: 8,
       select: {
         id: true,
         title: true,
@@ -175,6 +156,21 @@ export async function getDashboardOverview(
       select: { id: true, title: true, originalName: true, updatedAt: true },
     }),
   ]);
+
+  const pendingTasksCount = activeTasksRows.length;
+  const tasksDueTodayRows = activeTasksRows
+    .filter(
+      (t) =>
+        t.dueAt !== null && t.dueAt >= dayStart && t.dueAt <= dayEnd,
+    )
+    .slice(0, 8);
+
+  const upcomingEventsCount = upcomingEventsRows.filter(
+    (ev) => ev.startsAt >= now,
+  ).length;
+  const todayEventsRows = upcomingEventsRows
+    .filter((ev) => ev.startsAt <= dayEnd)
+    .slice(0, 8);
 
   let semester: DashboardSemesterSummary | null = null;
   if (currentSemesterRow) {

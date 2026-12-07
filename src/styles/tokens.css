@@ -9,7 +9,16 @@
   --color-bg-main: var(--color-off-white);
   --color-bg-surface: #FFFFFF;
   --color-bg-sidebar: #FAF5EE;
-  --color-bg-hover: rgba(52, 58, 53, 0.045);
+  --color-bg-hover: rgba(163, 184, 157, 0.14);
+
+  /* Semantic Aliases */
+  --color-primary: var(--color-apricot);
+  --color-primary-hover: #eda57a;
+  --color-primary-soft: rgba(246, 181, 143, 0.22);
+  --color-secondary: var(--color-sage);
+  --color-surface: var(--color-off-white);
+  --color-surface-subtle: #F5EFE6;
+  --color-border: rgba(52, 58, 53, 0.16);
 
   /* Accent Tints */
   --color-apricot-soft: rgba(246, 181, 143, 0.22);
@@ -65,7 +74,7 @@
   --sidebar-width: 264px;
   --sidebar-collapsed-width: 76px;
   --mobile-header-height: 60px;
-  --content-max-width: 960px;
+  --content-max-width: 1360px;
 
   /* Motion */
   --transition-fast: 150ms ease;

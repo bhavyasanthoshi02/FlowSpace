@@ -32,17 +32,47 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   async function handleSignOut() {
     setIsSigningOut(true);
+    setModalError(null);
     try {
       await signOut();
+      setShowSignOutModal(false);
       onCloseMobile();
       router.replace("/sign-in");
       router.refresh();
+    } catch {
+      setModalError("Unable to sign out. Please try again.");
     } finally {
       setIsSigningOut(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setIsDeletingAccount(true);
+    setModalError(null);
+    try {
+      const res = await fetch("/api/account", { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Unable to delete account.");
+      }
+      await signOut().catch(() => undefined);
+      setShowSignOutModal(false);
+      onCloseMobile();
+      router.replace("/sign-in");
+      router.refresh();
+    } catch (err) {
+      setModalError(
+        err instanceof Error ? err.message : "Unable to delete account.",
+      );
+    } finally {
+      setIsDeletingAccount(false);
     }
   }
 
@@ -71,9 +101,13 @@ export function Sidebar({
             href="/dashboard"
             className={styles.brandLink}
             onClick={onCloseMobile}
-            title={isCollapsed ? `${APP_IDENTITY.name} — ${APP_IDENTITY.tagline}` : undefined}
+            title={
+              isCollapsed
+                ? `${APP_IDENTITY.name} — ${APP_IDENTITY.tagline}`
+                : undefined
+            }
           >
-            <BrandMark size={34} />
+            <BrandMark size={32} />
             <div className={styles.brandText}>
               <span className={styles.brandName}>{APP_IDENTITY.name}</span>
               <span className={styles.brandTagline}>
@@ -84,11 +118,26 @@ export function Sidebar({
 
           <button
             type="button"
+            className={styles.headerCollapseButton}
+            onClick={onToggleCollapse}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isCollapsed}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen size={16} strokeWidth={1.9} />
+            ) : (
+              <PanelLeftClose size={16} strokeWidth={1.9} />
+            )}
+          </button>
+
+          <button
+            type="button"
             className={styles.mobileCloseButton}
             onClick={onCloseMobile}
             aria-label="Close navigation menu"
           >
-            <X size={20} strokeWidth={1.85} />
+            <X size={19} strokeWidth={1.9} />
           </button>
         </div>
 
@@ -116,8 +165,8 @@ export function Sidebar({
                     <span className={styles.iconSlot} aria-hidden="true">
                       <NavIcon
                         name={item.icon}
-                        size={18}
-                        strokeWidth={isActive ? 2.1 : 1.75}
+                        size={17}
+                        strokeWidth={isActive ? 2.1 : 1.8}
                       />
                     </span>
                     <span className={styles.navLabel}>{item.label}</span>
@@ -137,36 +186,91 @@ export function Sidebar({
           <button
             type="button"
             className={styles.signOutButton}
-            onClick={handleSignOut}
-            disabled={isSigningOut}
+            onClick={() => {
+              setModalError(null);
+              setShowSignOutModal(true);
+            }}
+            disabled={isSigningOut || isDeletingAccount}
             aria-label="Sign out"
             title={isCollapsed ? "Sign out" : undefined}
           >
-            <LogOut size={18} strokeWidth={1.8} />
-            <span className={styles.collapseLabel}>
-              {isSigningOut ? "Signing out..." : "Sign out"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={styles.collapseButton}
-            onClick={onToggleCollapse}
-            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!isCollapsed}
-            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {isCollapsed ? (
-              <PanelLeftOpen size={18} strokeWidth={1.8} />
-            ) : (
-              <>
-                <PanelLeftClose size={18} strokeWidth={1.8} />
-                <span className={styles.collapseLabel}>Collapse</span>
-              </>
-            )}
+            <LogOut size={16} strokeWidth={1.85} />
+            <span className={styles.signOutLabel}>Sign out</span>
           </button>
         </div>
       </aside>
+
+      {showSignOutModal ? (
+        <div
+          className={styles.modalBackdrop}
+          onClick={() => {
+            if (!isSigningOut && !isDeletingAccount) {
+              setShowSignOutModal(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="signout-modal-title"
+            className={styles.modal}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <h2 id="signout-modal-title" className={styles.modalTitle}>
+                Leaving Flowspace?
+              </h2>
+              <button
+                type="button"
+                className={styles.modalClose}
+                aria-label="Close dialog"
+                disabled={isSigningOut || isDeletingAccount}
+                onClick={() => setShowSignOutModal(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <p className={styles.modalDesc}>
+              Choose whether to just sign out of your session or permanently
+              delete your Flowspace account and all saved data.
+            </p>
+
+            {modalError ? (
+              <div role="alert" className={styles.modalError}>
+                {modalError}
+              </div>
+            ) : null}
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalPrimary}
+                disabled={isSigningOut || isDeletingAccount}
+                onClick={handleSignOut}
+              >
+                {isSigningOut ? "Signing out..." : "Just Sign Out"}
+              </button>
+              <button
+                type="button"
+                className={styles.modalDanger}
+                disabled={isSigningOut || isDeletingAccount}
+                onClick={handleDeleteAccount}
+              >
+                {isDeletingAccount ? "Deleting account..." : "Delete Account"}
+              </button>
+              <button
+                type="button"
+                className={styles.modalCancel}
+                disabled={isSigningOut || isDeletingAccount}
+                onClick={() => setShowSignOutModal(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

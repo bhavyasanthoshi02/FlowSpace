@@ -252,45 +252,57 @@
 
 .projectList {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  align-items: stretch;
+  gap: 18px;
 }
 
 .projectCard {
+  height: 100%;
+  min-height: 172px;
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
-  padding: var(--space-5);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 10px;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .projectCard:hover {
-  border-color: var(--color-apricot-border);
+  border-color: var(--color-sage-border);
+  box-shadow: var(--shadow-sm);
 }
 
 .projectHeader {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 10px;
 }
 
 .projectName {
-  font-size: var(--text-base);
-  font-weight: 700;
+  font-size: 0.96rem;
+  font-weight: 800;
   color: var(--color-text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .projectDesc {
-  font-size: var(--text-sm);
+  font-size: 0.85rem;
   color: var(--color-text-secondary);
   line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .pills {
@@ -326,10 +338,13 @@
 }
 
 .statsRow {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-subtle);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: 12px;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }

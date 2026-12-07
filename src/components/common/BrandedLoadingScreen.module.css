@@ -1,0 +1,127 @@
+.screen {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #FFFCF8;
+  color: #343A35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+}
+
+.logoWrap {
+  margin-bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.625rem;
+  font-weight: 800;
+  color: #343A35;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.tagline {
+  margin: 6px 0 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgba(52, 58, 53, 0.56);
+  letter-spacing: 0.02em;
+}
+
+.track {
+  position: relative;
+  width: 200px;
+  height: 3px;
+  margin-top: 28px;
+  border-radius: 999px;
+  background-color: rgba(52, 58, 53, 0.09);
+  overflow: hidden;
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 42%;
+  border-radius: 999px;
+  background-color: #A3B89D;
+  animation: flowspace-indeterminate 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes flowspace-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  50% {
+    transform: translateX(115%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.status {
+  margin: 14px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(52, 58, 53, 0.52);
+  letter-spacing: 0.01em;
+}
+
+.errorBox {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #9e3b2f;
+  line-height: 1.5;
+}
+
+.retryButton {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background-color: #F6B58F;
+  color: #343A35;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.retryButton:hover {
+  background-color: #eda57a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+    width: 48%;
+    left: 26%;
+  }
+}

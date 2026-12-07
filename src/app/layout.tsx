@@ -8,7 +8,7 @@ import "@/styles/globals.css";
 
 const nunito = Nunito({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-nunito",
   display: "swap",
 });
@@ -32,7 +32,7 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" className={nunito.variable}>
-      <body>
+      <body className={nunito.className}>
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
