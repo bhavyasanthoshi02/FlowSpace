@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/common/PageHeader";
-import { GoogleDriveSettings } from "@/components/settings/GoogleDriveSettings";
+import { SettingsWorkspace } from "@/components/settings/SettingsWorkspace";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -12,10 +12,10 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="Manage workspace preferences, connected integrations, and account options."
+        description="Manage your account, workspace preferences, integrations, and security."
       />
       <Suspense fallback={null}>
-        <GoogleDriveSettings />
+        <SettingsWorkspace />
       </Suspense>
     </>
   );

@@ -120,6 +120,7 @@ model User {
   syllabusTopics      SyllabusTopic[]
   resources           Resource[]
   projects            Project[]
+  codingProfiles      CodingProfile[]
   codingProblems      CodingProblem[]
 
   @@map("users")
@@ -574,6 +575,32 @@ model Project {
 // Competitive Coding
 // ============================================================================
 
+model CodingProfile {
+  id               String         @id @default(uuid())
+  userId           String
+  platform         CodingPlatform
+  username         String
+  profileUrl       String
+  avatarUrl        String?
+  rating           Int?
+  globalRank       Int?
+  problemsSolved   Int?
+  easySolved       Int?
+  mediumSolved     Int?
+  hardSolved       Int?
+  contestsAttended Int?
+  badges           String[]       @default([])
+  lastSyncedAt     DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform])
+  @@index([userId])
+  @@map("coding_profiles")
+}
+
 model CodingProblem {
   id         String              @id @default(uuid())
   userId     String
@@ -581,6 +608,7 @@ model CodingProblem {
   title      String
   problemUrl String?
   difficulty String?
+  notes      String?
   status     CodingProblemStatus @default(TODO)
   solvedAt   DateTime?
   archivedAt DateTime?

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/common/ModulePlaceholder";
 import { PageHeader } from "@/components/common/PageHeader";
+import { CompetitiveCodingWorkspace } from "@/components/coding/CompetitiveCodingWorkspace";
 
 export const metadata: Metadata = {
   title: "Competitive Coding",
@@ -11,13 +11,9 @@ export default function CompetitiveCodingPage() {
     <>
       <PageHeader
         title="Competitive Coding"
-        description="Track LeetCode and CodeChef problems, patterns, and practice notes."
+        description="Track your LeetCode and CodeChef profiles, problem-solving progress, and practice notes."
       />
-      <ModulePlaceholder
-        title="Competitive Coding"
-        description="Problem logs, topic coverage, and LeetCode/CodeChef tracking will live here."
-        icon="code-2"
-      />
+      <CompetitiveCodingWorkspace />
     </>
   );
 }

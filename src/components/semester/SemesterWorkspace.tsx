@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DatePicker } from "@/components/common/DatePicker";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -469,24 +470,23 @@ export function SemesterWorkspace() {
               <label htmlFor="sem-start" className={styles.label}>
                 Start date
               </label>
-              <input
+              <DatePicker
                 id="sem-start"
-                type="date"
-                className={styles.input}
                 value={semStart}
-                onChange={(e) => setSemStart(e.target.value)}
+                onChange={setSemStart}
+                placeholder="Start date"
               />
             </div>
             <div className={styles.field}>
               <label htmlFor="sem-end" className={styles.label}>
                 End date
               </label>
-              <input
+              <DatePicker
                 id="sem-end"
-                type="date"
-                className={styles.input}
                 value={semEnd}
-                onChange={(e) => setSemEnd(e.target.value)}
+                onChange={setSemEnd}
+                min={semStart || undefined}
+                placeholder="End date"
               />
             </div>
             <div className={styles.field}>

@@ -4,11 +4,18 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
+const cachedPrisma = globalForPrisma.prisma;
+const isStaleClient =
+  cachedPrisma !== undefined &&
+  typeof (cachedPrisma as unknown as Record<string, unknown>).codingProfile ===
+    "undefined";
+
 export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-  });
+  !cachedPrisma || isStaleClient
+    ? new PrismaClient({
+        log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+      })
+    : cachedPrisma;
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

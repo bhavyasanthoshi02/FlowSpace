@@ -1,0 +1,211 @@
+.root {
+  position: relative;
+  width: 100%;
+}
+
+.trigger {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.trigger:hover:not(:disabled) {
+  border-color: #a3b89d;
+}
+
+.trigger:focus-visible,
+.triggerOpen {
+  outline: none;
+  border-color: #a3b89d;
+  box-shadow: 0 0 0 3px rgba(163, 184, 157, 0.28);
+}
+
+.trigger:disabled {
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.triggerPlaceholder {
+  color: var(--color-text-muted);
+}
+
+.triggerIcon {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+/* Compact cute calendar popover (284px) */
+.popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 284px;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(52, 58, 53, 0.12);
+  background: #fffcf8;
+  color: #343a35;
+  box-shadow: 0 10px 26px rgba(52, 58, 53, 0.1);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.monthLabel {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #343a35;
+  letter-spacing: -0.01em;
+}
+
+.navGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navBtn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #343a35;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.navBtn:hover {
+  background: rgba(163, 184, 157, 0.22);
+}
+
+.navBtn:focus-visible {
+  outline: none;
+  border-color: #a3b89d;
+  box-shadow: 0 0 0 2px rgba(163, 184, 157, 0.35);
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: rgba(52, 58, 53, 0.5);
+  padding: 2px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.dayCell {
+  height: 30px;
+  width: 100%;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #343a35;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.dayCell:hover:not(:disabled):not(.daySelected) {
+  background: rgba(163, 184, 157, 0.22);
+}
+
+.dayCell:focus-visible {
+  outline: none;
+  border-color: #a3b89d;
+  box-shadow: 0 0 0 2px rgba(163, 184, 157, 0.35);
+}
+
+.dayOutside {
+  color: rgba(52, 58, 53, 0.34);
+  font-weight: 500;
+}
+
+.dayToday:not(.daySelected) {
+  border-color: rgba(163, 184, 157, 0.75);
+  font-weight: 800;
+}
+
+.daySelected {
+  background: #f6b58f;
+  color: #343a35;
+  font-weight: 800;
+}
+
+.dayCell:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(52, 58, 53, 0.08);
+}
+
+.footerBtn {
+  padding: 3px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(52, 58, 53, 0.72);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.footerBtn:hover:not(:disabled) {
+  background: rgba(163, 184, 157, 0.2);
+  color: #343a35;
+}
+
+.footerBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DatePicker } from "@/components/common/DatePicker";
 import {
   createTaskSchema,
   type RecurrenceFrequencyValue,
@@ -140,12 +141,11 @@ export function TaskForm({
           <label htmlFor="task-due-date" className={styles.label}>
             Due date
           </label>
-          <input
+          <DatePicker
             id="task-due-date"
-            type="date"
-            className={styles.input}
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={setDueDate}
+            placeholder="Select due date"
             disabled={isSubmitting}
           />
         </div>
