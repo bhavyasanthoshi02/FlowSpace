@@ -79,8 +79,9 @@ model User {
   accounts Account[]
 
   // Workspace ownership relations
-  settings            UserSettings?
-  fileAssets          FileAsset[]
+  settings              UserSettings?
+  googleDriveConnection GoogleDriveConnection?
+  fileAssets            FileAsset[]
   fileAttachments     FileAttachment[]
   notes               Note[]
   noteLinks           NoteLink[]
@@ -167,26 +168,50 @@ model UserSettings {
 }
 
 // ============================================================================
+// Google Drive Integration (Separate From App Authentication)
+// ============================================================================
+
+model GoogleDriveConnection {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  googleEmail           String?
+  encryptedAccessToken  String
+  encryptedRefreshToken String?
+  accessTokenExpiresAt  DateTime?
+  scope                 String
+  driveFolderId         String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("google_drive_connections")
+}
+
+// ============================================================================
 // Centralized Persistent Files (Reusable Across Modules)
 // ============================================================================
 
 model FileAsset {
-  id           String    @id @default(uuid())
-  userId       String
-  originalName String
-  mimeType     String
-  sizeBytes    Int
-  storageKey   String    @unique
-  bucket       String?
-  checksum     String?
-  archivedAt   DateTime?
-  deletedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id              String    @id @default(uuid())
+  userId          String
+  originalName    String
+  mimeType        String
+  sizeBytes       Int
+  storageProvider String    @default("google_drive")
+  storageKey      String    @unique
+  driveFileId     String?
+  bucket          String?
+  checksum        String?
+  archivedAt      DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   attachments FileAttachment[]
 
+  @@unique([userId, driveFileId])
   @@index([userId, deletedAt])
   @@map("file_assets")
 }
