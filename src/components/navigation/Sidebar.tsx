@@ -1,14 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { BrandMark } from "@/components/common/BrandMark";
 import { NavIcon } from "@/components/common/NavIcon";
 import { APP_IDENTITY, NAVIGATION_ITEMS } from "@/constants/navigation";
+import { signOut } from "@/lib/auth-client";
 import styles from "./Sidebar.module.css";
 
+interface SidebarUser {
+  name: string;
+  email: string;
+}
+
 interface SidebarProps {
+  user: SidebarUser;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   isMobileOpen: boolean;
@@ -16,12 +24,27 @@ interface SidebarProps {
 }
 
 export function Sidebar({
+  user,
   isCollapsed,
   onToggleCollapse,
   isMobileOpen,
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      onCloseMobile();
+      router.replace("/sign-in");
+      router.refresh();
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
 
   return (
     <>
@@ -106,6 +129,25 @@ export function Sidebar({
         </nav>
 
         <div className={styles.footer}>
+          <div className={styles.userRow} title={`${user.name} (${user.email})`}>
+            <span className={styles.userName}>{user.name}</span>
+            <span className={styles.userEmail}>{user.email}</span>
+          </div>
+
+          <button
+            type="button"
+            className={styles.signOutButton}
+            onClick={handleSignOut}
+            disabled={isSigningOut}
+            aria-label="Sign out"
+            title={isCollapsed ? "Sign out" : undefined}
+          >
+            <LogOut size={18} strokeWidth={1.8} />
+            <span className={styles.collapseLabel}>
+              {isSigningOut ? "Signing out..." : "Sign out"}
+            </span>
+          </button>
+
           <button
             type="button"
             className={styles.collapseButton}

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import type { ReactNode } from "react";
 import { QueryProvider } from "@/components/common/QueryProvider";
-import { AppShell } from "@/components/layout/AppShell";
 import { APP_IDENTITY } from "@/constants/navigation";
 import "@/styles/tokens.css";
 import "@/styles/globals.css";
@@ -34,9 +33,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" className={nunito.variable}>
       <body>
-        <QueryProvider>
-          <AppShell>{children}</AppShell>
-        </QueryProvider>
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

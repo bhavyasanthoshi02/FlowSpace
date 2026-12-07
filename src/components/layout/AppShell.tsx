@@ -8,11 +8,17 @@ import { Sidebar } from "@/components/navigation/Sidebar";
 import { APP_IDENTITY } from "@/constants/navigation";
 import styles from "./AppShell.module.css";
 
-interface AppShellProps {
-  children: ReactNode;
+interface AppShellUser {
+  name: string;
+  email: string;
 }
 
-export function AppShell({ children }: AppShellProps) {
+interface AppShellProps {
+  children: ReactNode;
+  user: AppShellUser;
+}
+
+export function AppShell({ children, user }: AppShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
@@ -34,6 +40,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className={styles.shell}>
       <Sidebar
+        user={user}
         isCollapsed={isCollapsed}
         onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
         isMobileOpen={isMobileOpen}
