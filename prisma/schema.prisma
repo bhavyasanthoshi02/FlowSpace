@@ -1,0 +1,452 @@
+// Flowspace – Phase 2 Prisma Schema (Neon PostgreSQL + Better Auth)
+// All timestamps are stored in UTC; local-time display is handled in the UI.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum EntityTargetType {
+  TASK
+  CALENDAR_EVENT
+  SEMESTER
+  SUBJECT
+  NOTE
+  QUICK_CAPTURE
+  RESOURCE
+  PROJECT
+  CODING_PROBLEM
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum CodingPlatform {
+  LEETCODE
+  CODECHEF
+  OTHER
+}
+
+enum CodingProblemStatus {
+  TODO
+  ATTEMPTED
+  SOLVED
+  REVISIT
+}
+
+// ============================================================================
+// Authentication (Better Auth + Prisma Adapter)
+// ============================================================================
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Auth relations
+  sessions Session[]
+  accounts Account[]
+
+  // Workspace ownership relations
+  settings            UserSettings?
+  fileAssets          FileAsset[]
+  fileAttachments     FileAttachment[]
+  notes               Note[]
+  noteLinks           NoteLink[]
+  taskRecurrenceRules TaskRecurrenceRule[]
+  tasks               Task[]
+  calendarEvents      CalendarEvent[]
+  semesters           Semester[]
+  subjects            Subject[]
+  quickCaptures       QuickCapture[]
+  resources           Resource[]
+  projects            Project[]
+  codingProblems      CodingProblem[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// ============================================================================
+// Settings
+// ============================================================================
+
+model UserSettings {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  timezone       String   @default("UTC")
+  githubUsername String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+// ============================================================================
+// Centralized Persistent Files (Reusable Across Modules)
+// ============================================================================
+
+model FileAsset {
+  id           String    @id @default(uuid())
+  userId       String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String    @unique
+  bucket       String?
+  checksum     String?
+  archivedAt   DateTime?
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attachments FileAttachment[]
+
+  @@index([userId, deletedAt])
+  @@map("file_assets")
+}
+
+model FileAttachment {
+  id          String           @id @default(uuid())
+  userId      String
+  fileAssetId String
+  targetType  EntityTargetType
+  targetId    String
+  createdAt   DateTime         @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileAsset FileAsset @relation(fields: [fileAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([fileAssetId, targetType, targetId])
+  @@index([userId, targetType, targetId])
+  @@map("file_attachments")
+}
+
+// ============================================================================
+// My Notes (Single Record Linked Across Multiple Modules)
+// ============================================================================
+
+model Note {
+  id         String    @id @default(uuid())
+  userId     String
+  title      String
+  content    String    @default("")
+  archivedAt DateTime?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  links NoteLink[]
+
+  @@index([userId, deletedAt])
+  @@index([userId, archivedAt])
+  @@map("notes")
+}
+
+model NoteLink {
+  id         String           @id @default(uuid())
+  userId     String
+  noteId     String
+  targetType EntityTargetType
+  targetId   String
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, targetType, targetId])
+  @@index([userId, targetType, targetId])
+  @@map("note_links")
+}
+
+// ============================================================================
+// My Tasks (Recurrence Schedules Separate From Task Occurrences)
+// ============================================================================
+
+model TaskRecurrenceRule {
+  id          String              @id @default(uuid())
+  userId      String
+  frequency   RecurrenceFrequency
+  interval    Int                 @default(1)
+  daysOfWeek  Int[]               @default([])
+  dayOfMonth  Int?
+  endsAt      DateTime?
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  @@index([userId, isActive])
+  @@map("task_recurrence_rules")
+}
+
+model Task {
+  id               String       @id @default(uuid())
+  userId           String
+  recurrenceRuleId String?
+  title            String
+  description      String?
+  status           TaskStatus   @default(TODO)
+  priority         TaskPriority @default(MEDIUM)
+  dueAt            DateTime?
+  completedAt      DateTime?
+  archivedAt       DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recurrenceRule TaskRecurrenceRule? @relation(fields: [recurrenceRuleId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, deletedAt])
+  @@index([userId, dueAt])
+  @@index([recurrenceRuleId])
+  @@map("tasks")
+}
+
+// ============================================================================
+// Calendar
+// ============================================================================
+
+model CalendarEvent {
+  id          String    @id @default(uuid())
+  userId      String
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  allDay      Boolean   @default(false)
+  reminderAt  DateTime?
+  archivedAt  DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startsAt])
+  @@index([userId, deletedAt])
+  @@map("calendar_events")
+}
+
+// ============================================================================
+// My Semester
+// ============================================================================
+
+model Semester {
+  id         String    @id @default(uuid())
+  userId     String
+  name       String
+  startsAt   DateTime?
+  endsAt     DateTime?
+  isCurrent  Boolean   @default(false)
+  archivedAt DateTime?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects Subject[]
+
+  @@index([userId, deletedAt])
+  @@map("semesters")
+}
+
+model Subject {
+  id         String    @id @default(uuid())
+  userId     String
+  semesterId String
+  name       String
+  code       String?
+  credits    Float?
+  syllabus   String?
+  archivedAt DateTime?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+
+  @@index([userId, semesterId])
+  @@index([userId, deletedAt])
+  @@map("subjects")
+}
+
+// ============================================================================
+// Quick Capture
+// ============================================================================
+
+model QuickCapture {
+  id          String    @id @default(uuid())
+  userId      String
+  content     String
+  sourceUrl   String?
+  processedAt DateTime?
+  archivedAt  DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, processedAt, deletedAt])
+  @@map("quick_captures")
+}
+
+// ============================================================================
+// Resource Library
+// ============================================================================
+
+model Resource {
+  id           String    @id @default(uuid())
+  userId       String
+  title        String
+  description  String?
+  url          String?
+  resourceType String    @default("article")
+  tags         String[]  @default([])
+  archivedAt   DateTime?
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, deletedAt])
+  @@map("resources")
+}
+
+// ============================================================================
+// My Projects
+// ============================================================================
+
+model Project {
+  id                 String    @id @default(uuid())
+  userId             String
+  name               String
+  description        String?
+  githubRepoFullName String?
+  githubRepoUrl      String?
+  archivedAt         DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, githubRepoFullName])
+  @@index([userId, deletedAt])
+  @@map("projects")
+}
+
+// ============================================================================
+// Competitive Coding
+// ============================================================================
+
+model CodingProblem {
+  id         String              @id @default(uuid())
+  userId     String
+  platform   CodingPlatform
+  title      String
+  problemUrl String?
+  difficulty String?
+  status     CodingProblemStatus @default(TODO)
+  solvedAt   DateTime?
+  archivedAt DateTime?
+  deletedAt  DateTime?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, platform, status])
+  @@index([userId, deletedAt])
+  @@map("coding_problems")
+}
