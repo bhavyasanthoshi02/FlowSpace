@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description:
     "Flowspace is a personal productivity and academic workspace application.",
   icons: {
-    icon: "/favicon.svg",
+    icon: "/flowspace-logo.png",
   },
 };
 
