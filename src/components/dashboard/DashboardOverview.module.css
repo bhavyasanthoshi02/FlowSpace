@@ -1,0 +1,67 @@
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-8);
+  margin-bottom: var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.dateRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dateDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-apricot);
+}
+
+.date {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  letter-spacing: 0.01em;
+}
+
+.greeting {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.18;
+}
+
+.quoteBlock {
+  margin-top: var(--space-2);
+  padding-left: var(--space-5);
+  border-left: 3px solid var(--color-sage);
+  max-width: 60ch;
+}
+
+.quoteText {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  line-height: 1.65;
+}
+
+.quoteAuthor {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding-bottom: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .greeting {
+    font-size: var(--text-2xl);
+  }
+}
