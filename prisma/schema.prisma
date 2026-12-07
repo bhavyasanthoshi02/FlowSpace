@@ -68,6 +68,17 @@ enum CodingProblemStatus {
   REVISIT
 }
 
+enum SemesterStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum SyllabusTopicStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
 // ============================================================================
 // Authentication (Better Auth + Prisma Adapter)
 // ============================================================================
@@ -97,6 +108,8 @@ model User {
   calendarEvents      CalendarEvent[]
   semesters           Semester[]
   subjects            Subject[]
+  syllabusUnits       SyllabusUnit[]
+  syllabusTopics      SyllabusTopic[]
   quickCaptures       QuickCapture[]
   resources           Resource[]
   projects            Project[]
@@ -371,16 +384,18 @@ model CalendarEvent {
 // ============================================================================
 
 model Semester {
-  id         String    @id @default(uuid())
-  userId     String
-  name       String
-  startsAt   DateTime?
-  endsAt     DateTime?
-  isCurrent  Boolean   @default(false)
-  archivedAt DateTime?
-  deletedAt  DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id           String         @id @default(uuid())
+  userId       String
+  name         String
+  academicYear String?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  isCurrent    Boolean        @default(false)
+  status       SemesterStatus @default(ACTIVE)
+  archivedAt   DateTime?
+  deletedAt    DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   subjects Subject[]
@@ -391,25 +406,69 @@ model Semester {
 }
 
 model Subject {
-  id         String    @id @default(uuid())
-  userId     String
-  semesterId String
-  name       String
-  code       String?
-  credits    Float?
-  syllabus   String?
-  archivedAt DateTime?
-  deletedAt  DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id          String    @id @default(uuid())
+  userId      String
+  semesterId  String
+  name        String
+  code        String?
+  description String?
+  credits     Float?
+  syllabus    String?
+  archivedAt  DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Composite FK (semesterId, userId) prevents linking a Subject to another user's Semester.
-  semester Semester @relation(fields: [semesterId, userId], references: [id, userId], onDelete: Cascade)
+  semester Semester       @relation(fields: [semesterId, userId], references: [id, userId], onDelete: Cascade)
+  units    SyllabusUnit[]
 
+  @@unique([id, userId])
   @@index([userId, semesterId])
   @@index([userId, deletedAt])
   @@map("subjects")
+}
+
+model SyllabusUnit {
+  id        String    @id @default(uuid())
+  userId    String
+  subjectId String
+  title     String
+  sortOrder Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Composite FK (subjectId, userId) prevents linking a unit to another user's Subject.
+  subject Subject         @relation(fields: [subjectId, userId], references: [id, userId], onDelete: Cascade)
+  topics  SyllabusTopic[]
+
+  @@unique([id, userId])
+  @@index([userId, subjectId, sortOrder])
+  @@index([userId, deletedAt])
+  @@map("syllabus_units")
+}
+
+model SyllabusTopic {
+  id        String              @id @default(uuid())
+  userId    String
+  unitId    String
+  title     String
+  status    SyllabusTopicStatus @default(NOT_STARTED)
+  sortOrder Int                 @default(0)
+  deletedAt DateTime?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Composite FK (unitId, userId) prevents linking a topic to another user's SyllabusUnit.
+  unit SyllabusUnit @relation(fields: [unitId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@index([userId, unitId, sortOrder])
+  @@index([userId, deletedAt])
+  @@map("syllabus_topics")
 }
 
 // ============================================================================
