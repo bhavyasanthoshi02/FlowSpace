@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/common/ModulePlaceholder";
 import { PageHeader } from "@/components/common/PageHeader";
+import { NotesWorkspace } from "@/components/notes/NotesWorkspace";
 
 export const metadata: Metadata = {
   title: "My Notes",
@@ -11,13 +11,9 @@ export default function NotesPage() {
     <>
       <PageHeader
         title="My Notes"
-        description="Write, structure, and revisit rich-text personal and study notes."
+        description="Write, organize, and link rich-text notes across your academic workspace."
       />
-      <ModulePlaceholder
-        title="My Notes"
-        description="A calm rich-text notebook for lectures, concepts, and structured personal writing will live here."
-        icon="file-text"
-      />
+      <NotesWorkspace />
     </>
   );
 }
