@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/common/ModulePlaceholder";
 import { PageHeader } from "@/components/common/PageHeader";
+import { ProjectsWorkspace } from "@/components/projects/ProjectsWorkspace";
 
 export const metadata: Metadata = {
   title: "My Projects",
@@ -11,13 +12,11 @@ export default function ProjectsPage() {
     <>
       <PageHeader
         title="My Projects"
-        description="Connect GitHub repositories and maintain structured project documentation."
+        description="Manage personal and academic projects, repositories, and linked documentation."
       />
-      <ModulePlaceholder
-        title="My Projects"
-        description="GitHub repository synchronization and project documentation workspaces will live here."
-        icon="folder-git-2"
-      />
+      <Suspense fallback={null}>
+        <ProjectsWorkspace />
+      </Suspense>
     </>
   );
 }
