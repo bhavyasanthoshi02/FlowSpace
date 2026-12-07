@@ -4,7 +4,6 @@ export type NavIconName =
   | "calendar"
   | "graduation-cap"
   | "file-text"
-  | "zap"
   | "book-open"
   | "folder-git-2"
   | "code-2"
