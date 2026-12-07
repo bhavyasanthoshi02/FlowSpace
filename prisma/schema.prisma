@@ -79,6 +79,13 @@ enum SyllabusTopicStatus {
   COMPLETED
 }
 
+enum ProjectStatus {
+  ACTIVE
+  COMPLETED
+  ON_HOLD
+  ARCHIVED
+}
+
 // ============================================================================
 // Authentication (Better Auth + Prisma Adapter)
 // ============================================================================
@@ -99,6 +106,7 @@ model User {
   // Workspace ownership relations
   settings              UserSettings?
   googleDriveConnection GoogleDriveConnection?
+  githubConnection      GitHubConnection?
   fileAssets            FileAsset[]
   fileAttachments     FileAttachment[]
   notes               Note[]
@@ -496,25 +504,69 @@ model Resource {
 }
 
 // ============================================================================
+// GitHub Integration (Public Profile or Optional OAuth, Separate From Login)
+// ============================================================================
+
+model GitHubConnection {
+  id                   String    @id @default(uuid())
+  userId               String    @unique
+  connectionType       String    @default("public")
+  githubUsername       String
+  avatarUrl            String?
+  profileUrl           String?
+  bio                  String?
+  publicRepoCount      Int       @default(0)
+  encryptedAccessToken String?
+  scope                String?
+  lastSyncedAt         DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("github_connections")
+}
+
+// ============================================================================
 // My Projects
 // ============================================================================
 
 model Project {
-  id                 String    @id @default(uuid())
-  userId             String
-  name               String
-  description        String?
-  githubRepoFullName String?
-  githubRepoUrl      String?
-  archivedAt         DateTime?
-  deletedAt          DateTime?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  id                    String        @id @default(uuid())
+  userId                String
+  name                  String
+  description           String?
+  personalNotes         String?
+  status                ProjectStatus @default(ACTIVE)
+  isPinned              Boolean       @default(false)
+  techStack             String[]      @default([])
+  liveUrl               String?
+  startsAt              DateTime?
+  completedAt           DateTime?
+  githubRepoId          String?
+  githubRepoFullName    String?
+  githubRepoUrl         String?
+  githubRepoDescription String?
+  githubPrimaryLanguage String?
+  githubTopics          String[]      @default([])
+  githubStars           Int           @default(0)
+  githubForks           Int           @default(0)
+  githubDefaultBranch   String?
+  githubVisibility      String?
+  githubCreatedAt       DateTime?
+  githubUpdatedAt       DateTime?
+  githubUnavailable     Boolean       @default(false)
+  archivedAt            DateTime?
+  deletedAt             DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, githubRepoId])
   @@unique([userId, githubRepoFullName])
   @@index([userId, deletedAt])
+  @@index([userId, isPinned, updatedAt])
   @@map("projects")
 }
 
