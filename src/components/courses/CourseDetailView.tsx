@@ -13,7 +13,10 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SyllabusImporter } from "./SyllabusImporter";
-import type { CourseDetailData } from "@/lib/courses/service";
+import type {
+  CourseChapterSummary,
+  CourseDetailData,
+} from "@/lib/courses/service";
 import styles from "./Courses.module.css";
 
 export function CourseDetailView({
@@ -25,16 +28,23 @@ export function CourseDetailView({
   const courseId = initialCourse.id;
 
   const [search, setSearch] = useState("");
+  const [showAddUnit, setShowAddUnit] = useState(false);
+  const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
+  const [unitTitle, setUnitTitle] = useState("");
+  const [confirmDeleteUnitId, setConfirmDeleteUnitId] = useState<string | null>(
+    null,
+  );
+
   const [showAddChapter, setShowAddChapter] = useState(false);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [chapterTitle, setChapterTitle] = useState("");
+  const [chapterUnitId, setChapterUnitId] = useState<string>("");
   const [confirmDeleteChapterId, setConfirmDeleteChapterId] = useState<
     string | null
   >(null);
 
-  // Raw Text Syllabus Import state
   const [showImport, setShowImport] = useState(false);
-
+  const [importInitialText, setImportInitialText] = useState("");
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -58,18 +68,82 @@ export function CourseDetailView({
 
   const course = courseQuery.data ?? initialCourse;
 
-  const filteredChapters = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return course.chapters;
-    return course.chapters.filter((ch) => ch.title.toLowerCase().includes(q));
-  }, [course.chapters, search]);
-
   const invalidate = () => {
     void queryClient.invalidateQueries({
       queryKey: ["course-detail", courseId],
     });
     void queryClient.invalidateQueries({ queryKey: ["courses-list"] });
   };
+
+  // Unified search across units, chapters, and subtopics
+  const filteredUnits = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return course.units;
+    return course.units
+      .map((u) => {
+        const unitMatches = u.title.toLowerCase().includes(q);
+        const matchingChapters = unitMatches
+          ? u.chapters
+          : u.chapters.filter(
+              (ch) =>
+                ch.title.toLowerCase().includes(q) ||
+                ch.subtopicTitles.some((s) => s.toLowerCase().includes(q)),
+            );
+        if (!unitMatches && matchingChapters.length === 0) return null;
+        return { ...u, chapters: matchingChapters };
+      })
+      .filter((u): u is NonNullable<typeof u> => u !== null);
+  }, [course.units, search]);
+
+  const filteredUnassigned = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return course.unassignedChapters;
+    return course.unassignedChapters.filter(
+      (ch) =>
+        ch.title.toLowerCase().includes(q) ||
+        ch.subtopicTitles.some((s) => s.toLowerCase().includes(q)),
+    );
+  }, [course.unassignedChapters, search]);
+
+  const saveUnitMutation = useMutation({
+    mutationFn: async () => {
+      const url = editingUnitId
+        ? `/api/courses/${encodeURIComponent(courseId)}/units/${encodeURIComponent(editingUnitId)}`
+        : `/api/courses/${encodeURIComponent(courseId)}/units`;
+      const method = editingUnitId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: unitTitle.trim() }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Unable to save unit.");
+    },
+    onSuccess: () => {
+      setShowAddUnit(false);
+      setEditingUnitId(null);
+      setUnitTitle("");
+      setFeedback({ type: "success", text: "Unit saved." });
+      invalidate();
+    },
+    onError: (err: Error) => setFeedback({ type: "error", text: err.message }),
+  });
+
+  const deleteUnitMutation = useMutation({
+    mutationFn: async (unitId: string) => {
+      const res = await fetch(
+        `/api/courses/${encodeURIComponent(courseId)}/units/${encodeURIComponent(unitId)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) throw new Error("Unable to delete unit.");
+    },
+    onSuccess: () => {
+      setConfirmDeleteUnitId(null);
+      setFeedback({ type: "success", text: "Unit deleted." });
+      invalidate();
+    },
+    onError: (err: Error) => setFeedback({ type: "error", text: err.message }),
+  });
 
   const saveChapterMutation = useMutation({
     mutationFn: async () => {
@@ -80,7 +154,10 @@ export function CourseDetailView({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: chapterTitle.trim() }),
+        body: JSON.stringify({
+          title: chapterTitle.trim(),
+          unitId: chapterUnitId || null,
+        }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Unable to save chapter.");
@@ -89,6 +166,7 @@ export function CourseDetailView({
       setShowAddChapter(false);
       setEditingChapterId(null);
       setChapterTitle("");
+      setChapterUnitId("");
       setFeedback({ type: "success", text: "Chapter saved." });
       invalidate();
     },
@@ -112,19 +190,24 @@ export function CourseDetailView({
   });
 
   const importMutation = useMutation({
-    mutationFn: async (
-      chapters: Array<{ title: string; subtopics: string[] }>,
-    ) => {
+    mutationFn: async (payload: {
+      mode: "MERGE" | "REPLACE";
+      units: Array<{
+        title: string;
+        chapters: Array<{ title: string; subtopics: string[] }>;
+      }>;
+    }) => {
       const res = await fetch(
         `/api/courses/${encodeURIComponent(courseId)}/import`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chapters }),
+          body: JSON.stringify(payload),
         },
       );
       const data = (await res.json()) as {
         summary?: {
+          unitsAdded: number;
           chaptersAdded: number;
           subtopicsAdded: number;
           skippedDuplicates: number;
@@ -140,19 +223,90 @@ export function CourseDetailView({
       setShowImport(false);
       setFeedback({
         type: "success",
-        text: `Imported ${summary.chaptersAdded} new chapters and ${summary.subtopicsAdded} subtopics${summary.skippedDuplicates > 0 ? ` (${summary.skippedDuplicates} duplicates skipped)` : ""}.`,
+        text: `Imported ${summary.unitsAdded} units, ${summary.chaptersAdded} chapters, and ${summary.subtopicsAdded} subtopics${summary.skippedDuplicates > 0 ? ` (${summary.skippedDuplicates} duplicates skipped)` : ""}.`,
       });
       invalidate();
     },
     onError: (err: Error) => setFeedback({ type: "error", text: err.message }),
   });
 
-  function handleChapterSubmit(e: FormEvent) {
-    e.preventDefault();
-    setFeedback(null);
-    if (!chapterTitle.trim()) return;
-    saveChapterMutation.mutate();
+  function renderChapterRow(ch: CourseChapterSummary) {
+    return (
+      <div key={ch.id} className={styles.listRow}>
+        <Link
+          href={`/courses/${course.id}/chapters/${ch.id}`}
+          className={styles.chapterLink}
+        >
+          <span className={styles.rowTitle}>{ch.title}</span>
+          <div className={styles.actionsRow}>
+            <span className={styles.pill}>
+              {ch.knownSubtopics} / {ch.totalSubtopics} known
+            </span>
+            {ch.isConfident ? (
+              <span className={`${styles.pill} ${styles.pillSage}`}>
+                Confident
+              </span>
+            ) : ch.isKnown ? (
+              <span className={`${styles.pill} ${styles.pillApricot}`}>
+                Known
+              </span>
+            ) : null}
+          </div>
+        </Link>
+
+        <div className={styles.rowRight}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            aria-label={`Edit ${ch.title}`}
+            onClick={() => {
+              setEditingChapterId(ch.id);
+              setChapterTitle(ch.title);
+              setChapterUnitId(ch.unitId ?? "");
+              setShowAddChapter(true);
+              setShowAddUnit(false);
+              setShowImport(false);
+            }}
+          >
+            <Pencil size={13} />
+          </button>
+          {confirmDeleteChapterId === ch.id ? (
+            <>
+              <button
+                type="button"
+                className={styles.dangerButton}
+                disabled={deleteChapterMutation.isPending}
+                onClick={() => deleteChapterMutation.mutate(ch.id)}
+              >
+                Delete
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => setConfirmDeleteChapterId(null)}
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              aria-label={`Delete ${ch.title}`}
+              onClick={() => setConfirmDeleteChapterId(ch.id)}
+            >
+              <Trash2 size={13} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
   }
+
+  const allExistingChapterTitles = [
+    ...course.units.flatMap((u) => u.chapters.map((c) => c.title)),
+    ...course.unassignedChapters.map((c) => c.title),
+  ];
 
   return (
     <section className={styles.workspace} aria-label={course.name}>
@@ -168,16 +322,16 @@ export function CourseDetailView({
         title={course.name}
         description={
           course.description ??
-          "Track chapter mastery and confidence across this course."
+          "Organize units, chapters, and subtopics and track your mastery."
         }
       />
 
-      {/* 3 Dashboard-Style KPI Cards */}
+      {/* 3 Dashboard-Style KPI Cards (Chapter-based) */}
       <div className={styles.kpiStrip} aria-label="Course progress metrics">
         <div className={styles.kpiCell}>
           <span className={styles.kpiLabel}>Total Chapters</span>
           <span className={styles.kpiValue}>{course.totalChapters}</span>
-          <span className={styles.kpiSub}>Saved in this course</span>
+          <span className={styles.kpiSub}>Across all units</span>
         </div>
         <div className={styles.kpiCell}>
           <span className={styles.kpiLabel}>Chapters Known</span>
@@ -196,7 +350,7 @@ export function CourseDetailView({
         <input
           type="search"
           className={styles.searchInput}
-          placeholder="Search chapters..."
+          placeholder="Search units, chapters, or subtopics..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -206,6 +360,7 @@ export function CourseDetailView({
             className={styles.secondaryButton}
             onClick={() => {
               setShowImport((v) => !v);
+              setShowAddUnit(false);
               setShowAddChapter(false);
             }}
           >
@@ -213,11 +368,26 @@ export function CourseDetailView({
           </button>
           <button
             type="button"
+            className={styles.secondaryButton}
+            onClick={() => {
+              setEditingUnitId(null);
+              setUnitTitle("");
+              setShowAddUnit((v) => !v);
+              setShowAddChapter(false);
+              setShowImport(false);
+            }}
+          >
+            <Plus size={15} /> Add Unit
+          </button>
+          <button
+            type="button"
             className={styles.primaryButton}
             onClick={() => {
               setEditingChapterId(null);
               setChapterTitle("");
+              setChapterUnitId(course.units[0]?.id ?? "");
               setShowAddChapter((v) => !v);
+              setShowAddUnit(false);
               setShowImport(false);
             }}
           >
@@ -237,26 +407,76 @@ export function CourseDetailView({
         </div>
       ) : null}
 
-      {/* Add / Edit Chapter Panel */}
-      {showAddChapter ? (
-        <form className={styles.panel} onSubmit={handleChapterSubmit}>
+      {/* Add / Edit Unit Panel */}
+      {showAddUnit ? (
+        <form
+          className={styles.panel}
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            if (!unitTitle.trim()) return;
+            saveUnitMutation.mutate();
+          }}
+        >
           <div className={styles.panelHeader}>
             <h2 className={styles.panelTitle}>
-              {editingChapterId ? "Rename Chapter" : "Add Chapter"}
+              {editingUnitId ? "Rename Unit" : "Add Unit"}
             </h2>
             <button
               type="button"
               className={styles.secondaryButton}
-              onClick={() => {
-                setShowAddChapter(false);
-                setEditingChapterId(null);
-                setChapterTitle("");
-              }}
+              onClick={() => setShowAddUnit(false)}
             >
               <X size={14} /> Close
             </button>
           </div>
+          <div className={styles.field}>
+            <label htmlFor="unit-title" className={styles.label}>
+              Unit Name *
+            </label>
+            <input
+              id="unit-title"
+              type="text"
+              className={styles.input}
+              value={unitTitle}
+              onChange={(e) => setUnitTitle(e.target.value)}
+              placeholder="e.g. Unit 1: Linear Data Structures"
+              required
+            />
+          </div>
+          <div className={styles.actionsRow}>
+            <button
+              type="submit"
+              className={styles.primaryButton}
+              disabled={saveUnitMutation.isPending}
+            >
+              {saveUnitMutation.isPending ? "Saving..." : "Save Unit"}
+            </button>
+          </div>
+        </form>
+      ) : null}
 
+      {/* Add / Edit Chapter Panel */}
+      {showAddChapter ? (
+        <form
+          className={styles.panel}
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            if (!chapterTitle.trim()) return;
+            saveChapterMutation.mutate();
+          }}
+        >
+          <div className={styles.panelHeader}>
+            <h2 className={styles.panelTitle}>
+              {editingChapterId ? "Edit Chapter" : "Add Chapter"}
+            </h2>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => setShowAddChapter(false)}
+            >
+              <X size={14} /> Close
+            </button>
+          </div>
           <div className={styles.field}>
             <label htmlFor="chapter-title" className={styles.label}>
               Chapter Name *
@@ -271,7 +491,26 @@ export function CourseDetailView({
               required
             />
           </div>
-
+          {course.units.length > 0 ? (
+            <div className={styles.field}>
+              <label htmlFor="chapter-unit" className={styles.label}>
+                Unit
+              </label>
+              <select
+                id="chapter-unit"
+                className={styles.statusSelect}
+                value={chapterUnitId}
+                onChange={(e) => setChapterUnitId(e.target.value)}
+              >
+                <option value="">General (Unassigned)</option>
+                {course.units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <div className={styles.actionsRow}>
             <button
               type="submit"
@@ -280,109 +519,161 @@ export function CourseDetailView({
             >
               {saveChapterMutation.isPending ? "Saving..." : "Save Chapter"}
             </button>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={() => {
-                setShowAddChapter(false);
-                setEditingChapterId(null);
-                setChapterTitle("");
-              }}
-            >
-              Cancel
-            </button>
           </div>
         </form>
       ) : null}
 
-      {/* Raw Text Syllabus Import Panel */}
+      {/* Recovery banner if description contains multi-line syllabus-like text */}
+      {course.description &&
+      course.description.includes("\n") &&
+      course.description.length > 80 &&
+      !showImport ? (
+        <div className={styles.bannerWarn}>
+          <div className={styles.panelHeader}>
+            <span>
+              This course description contains multi-line text. You can extract
+              it into structured Units, Chapters, and Subtopics without changing
+              the original description.
+            </span>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={() => {
+                setImportInitialText(course.description ?? "");
+                setShowImport(true);
+              }}
+            >
+              Extract Syllabus
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 4-Level Raw Text Syllabus Importer */}
       {showImport ? (
         <SyllabusImporter
-          existingChapterTitles={course.chapters.map((c) => c.title)}
+          existingUnitTitles={course.units.map((u) => u.title)}
+          existingChapterTitles={allExistingChapterTitles}
+          initialRawText={importInitialText}
           isImporting={importMutation.isPending}
-          onConfirmImport={(chapters) => importMutation.mutate(chapters)}
-          onClose={() => setShowImport(false)}
+          onConfirmImport={(payload) => importMutation.mutate(payload)}
+          onClose={() => {
+            setShowImport(false);
+            setImportInitialText("");
+          }}
         />
       ) : null}
 
-      {/* Chapter List */}
-      {filteredChapters.length === 0 ? (
+      {/* Units List (clicking a unit opens its dedicated Unit Details page) */}
+      {filteredUnits.length === 0 && filteredUnassigned.length === 0 ? (
         <div className={styles.emptyState}>
-          {course.chapters.length === 0
-            ? "No chapters yet. Add a chapter manually or use Import Syllabus to paste your course outline."
-            : "No chapters match your search."}
+          {course.units.length === 0 && course.unassignedChapters.length === 0
+            ? "No units yet. Add a unit manually or use Import Syllabus to paste your course outline."
+            : "No units, chapters, or subtopics match your search."}
         </div>
       ) : (
-        <div className={styles.list}>
-          {filteredChapters.map((ch) => (
-            <div key={ch.id} className={styles.listRow}>
-              <Link
-                href={`/courses/${course.id}/chapters/${ch.id}`}
-                className={styles.chapterLink}
-              >
-                <span className={styles.rowTitle}>{ch.title}</span>
-                <div className={styles.actionsRow}>
-                  <span className={styles.pill}>
-                    {ch.knownSubtopics} / {ch.totalSubtopics} known
-                  </span>
-                  {ch.isConfident ? (
-                    <span className={`${styles.pill} ${styles.pillSage}`}>
-                      Confident
-                    </span>
-                  ) : ch.isKnown ? (
-                    <span className={`${styles.pill} ${styles.pillApricot}`}>
-                      Known
-                    </span>
-                  ) : null}
-                </div>
-              </Link>
+        <>
+          {filteredUnits.length > 0 ? (
+            <div className={styles.list}>
+              {filteredUnits.map((unit, idx) => {
+                const totalSubtopics = unit.chapters.reduce(
+                  (s, c) => s + c.totalSubtopics,
+                  0,
+                );
+                const knownSubtopics = unit.chapters.reduce(
+                  (s, c) => s + c.knownSubtopics,
+                  0,
+                );
+                const pct =
+                  totalSubtopics > 0
+                    ? Math.round((knownSubtopics / totalSubtopics) * 100)
+                    : null;
 
-              <div className={styles.rowRight}>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  aria-label={`Rename ${ch.title}`}
-                  onClick={() => {
-                    setEditingChapterId(ch.id);
-                    setChapterTitle(ch.title);
-                    setShowAddChapter(true);
-                    setShowImport(false);
-                  }}
-                >
-                  <Pencil size={13} />
-                </button>
-                {confirmDeleteChapterId === ch.id ? (
-                  <>
-                    <button
-                      type="button"
-                      className={styles.dangerButton}
-                      disabled={deleteChapterMutation.isPending}
-                      onClick={() => deleteChapterMutation.mutate(ch.id)}
+                return (
+                  <div key={unit.id} className={styles.listRow}>
+                    <Link
+                      href={`/courses/${course.id}/units/${unit.id}`}
+                      className={styles.chapterLink}
                     >
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      onClick={() => setConfirmDeleteChapterId(null)}
-                    >
-                      Cancel
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    aria-label={`Delete ${ch.title}`}
-                    onClick={() => setConfirmDeleteChapterId(ch.id)}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                )}
+                      <span className={styles.rowTitle}>
+                        Unit {idx + 1} — {unit.title}
+                      </span>
+                      <div className={styles.actionsRow}>
+                        <span className={styles.pill}>
+                          {unit.chapters.length}{" "}
+                          {unit.chapters.length === 1 ? "chapter" : "chapters"}
+                        </span>
+                        <span className={styles.pill}>
+                          {totalSubtopics} subtopics
+                        </span>
+                        {pct !== null ? (
+                          <span className={`${styles.pill} ${styles.pillSage}`}>
+                            {pct}% known
+                          </span>
+                        ) : null}
+                      </div>
+                    </Link>
+
+                    <div className={styles.rowRight}>
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        aria-label={`Rename ${unit.title}`}
+                        onClick={() => {
+                          setEditingUnitId(unit.id);
+                          setUnitTitle(unit.title);
+                          setShowAddUnit(true);
+                          setShowAddChapter(false);
+                        }}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                      {confirmDeleteUnitId === unit.id ? (
+                        <>
+                          <button
+                            type="button"
+                            className={styles.dangerButton}
+                            disabled={deleteUnitMutation.isPending}
+                            onClick={() => deleteUnitMutation.mutate(unit.id)}
+                          >
+                            Delete ({unit.chapters.length} chapters)
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.secondaryButton}
+                            onClick={() => setConfirmDeleteUnitId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          aria-label={`Delete ${unit.title}`}
+                          onClick={() => setConfirmDeleteUnitId(unit.id)}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {filteredUnassigned.length > 0 ? (
+            <div className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <h2 className={styles.panelTitle}>General Chapters</h2>
+              </div>
+              <div className={styles.list}>
+                {filteredUnassigned.map(renderChapterRow)}
               </div>
             </div>
-          ))}
-        </div>
+          ) : null}
+        </>
       )}
     </section>
   );

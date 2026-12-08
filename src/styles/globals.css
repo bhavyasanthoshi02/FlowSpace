@@ -11,6 +11,7 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 body {
@@ -20,6 +21,7 @@ body {
   color: var(--color-text-primary);
   background-color: var(--color-bg-main);
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 h1,

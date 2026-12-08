@@ -9,107 +9,156 @@ export interface ParsedChapterDraft {
   subtopics: ParsedSubtopicDraft[];
 }
 
+export interface ParsedUnitDraft {
+  id: string;
+  title: string;
+  chapters: ParsedChapterDraft[];
+}
+
 export interface UnclassifiedLineDraft {
   id: string;
   text: string;
 }
 
 export interface SyllabusParseResult {
-  chapters: ParsedChapterDraft[];
+  units: ParsedUnitDraft[];
   unclassified: UnclassifiedLineDraft[];
   warnings: string[];
   duplicateWarningCount: number;
 }
 
-const EXPLICIT_CHAPTER_RE =
-  /^(?:#{1,3}\s+|(?:chapter|unit|module|section|part)\s+[\divxlcdm]+[\s:.\-–—]*|(?:[IVXLCDM]+)\.\s+)/i;
-
-const DECIMAL_SUBTOPIC_RE = /^\d+\.\d+(?:\.\d+)*[\s.)-]+/;
-const TOP_NUMBERED_HEADING_RE = /^\d+[.)]\s+/;
-const ALPHA_HEADING_RE = /^[A-Z][.)]\s+/;
-const BULLET_OR_SUB_RE = /^(?:[-*•–—]\s+|[a-z][.)]\s+)/;
-
-function cleanHeading(raw: string): string {
+// Strip markdown bold/italic wrappers & decorative leading emojis for classification
+function unwrapDecorations(raw: string): string {
   return raw
     .trim()
-    .replace(/^#{1,3}\s+/, "")
-    .replace(
-      /^(?:chapter|unit|module|section|part)\s+[\divxlcdm]+[\s:.\-–—]+/i,
-      "",
-    )
-    .replace(/^(?:[IVXLCDM]+)\.\s+/, "")
-    .replace(/^[A-Z][.)]\s+/, "")
-    .replace(/^\d+[.)]\s+/, "")
+    .replace(/^[\p{Extended_Pictographic}\u2600-\u27BF\uFE0F\s]+/u, "")
+    .replace(/^\*{1,3}(.*?)\*{1,3}$/, "$1")
+    .replace(/^_{1,2}(.*?)_{1,2}$/, "$1")
+    .trim();
+}
+
+// Matches UNIT 1, UNIT - 1, UNIT – 1, UNIT — I, UNIT 01: Title, MODULE 2, PART III, # Heading
+const UNIT_RE =
+  /^(?:#\s+|(?:unit|module|part)\s*[-–—:.\s]*\s*(?:\d+|[IVXLCDM]+)(?:$|[\s:.\-–—]))/i;
+
+// Matches Chapter 1, Topic 2, Lesson 3, Section 1, ## Heading, 1. Heading, A. Heading
+const EXPLICIT_CHAPTER_RE =
+  /^(?:##{1,2}\s+|(?:chapter|lesson|topic|section)\s*[-–—:.\s]*\s*(?:\d+|[IVXLCDM]+)(?:$|[\s:.\-–—]))/i;
+
+const TOP_NUMBERED_RE = /^\d+[.)]\s+/;
+const ALPHA_UPPER_RE = /^[A-Z][.)]\s+/;
+const DECIMAL_SUB_RE = /^\d+\.\d+(?:\.\d+)*[\s.)-]+/;
+const BULLET_RE = /^(?:[-*•◦▪‣→–—]\s+|[a-z][.)]\s+)/;
+
+function cleanUnitTitle(raw: string): string {
+  return unwrapDecorations(raw)
+    .replace(/^#\s+/, "")
     .replace(/:$/, "")
     .trim();
 }
 
-function cleanSubtopic(raw: string): string {
-  return raw
-    .trim()
-    .replace(DECIMAL_SUBTOPIC_RE, "")
-    .replace(BULLET_OR_SUB_RE, "")
+function cleanChapterTitle(raw: string): string {
+  return unwrapDecorations(raw)
+    .replace(/^#{1,4}\s+/, "")
+    .replace(
+      /^(?:chapter|lesson|topic|section)\s*[-–—:.\s]*\s*(?:\d+|[IVXLCDM]+)[\s:.\-–—]+/i,
+      "",
+    )
+    .replace(/^\d+[.)]\s+/, "")
+    .replace(/^[A-Z][.)]\s+/, "")
+    .replace(/:$/, "")
+    .trim();
+}
+
+function cleanSubtopicTitle(raw: string): string {
+  return unwrapDecorations(raw)
+    .replace(DECIMAL_SUB_RE, "")
+    .replace(BULLET_RE, "")
     .replace(/^\d+[.)]\s+/, "")
     .trim();
 }
 
 export function computeSyllabusWarnings(
-  chapters: ParsedChapterDraft[],
+  units: ParsedUnitDraft[],
   unclassified: UnclassifiedLineDraft[],
+  existingUnitTitles: string[] = [],
   existingChapterTitles: string[] = [],
 ): { warnings: string[]; duplicateWarningCount: number } {
   const warnings: string[] = [];
   let duplicateWarningCount = 0;
 
-  const existingSet = new Set(
+  const existingUnits = new Set(
+    existingUnitTitles.map((t) => t.trim().toLowerCase()),
+  );
+  const existingChapters = new Set(
     existingChapterTitles.map((t) => t.trim().toLowerCase()),
   );
+  const seenUnits = new Set<string>();
   const seenChapters = new Set<string>();
 
-  for (const ch of chapters) {
-    const trimmedTitle = ch.title.trim();
-    if (!trimmedTitle) {
-      warnings.push("One or more chapters have an empty heading.");
-      continue;
-    }
-
-    if (ch.subtopics.length === 0) {
-      warnings.push(
-        `Chapter "${trimmedTitle}" has no subtopics — you can add subtopics or remove it.`,
-      );
-    }
-
-    const key = trimmedTitle.toLowerCase();
-    if (existingSet.has(key)) {
-      duplicateWarningCount += 1;
-      warnings.push(
-        `Chapter "${trimmedTitle}" already exists in this course — new subtopics will be merged without overwriting existing progress.`,
-      );
-    }
-    if (seenChapters.has(key)) {
-      duplicateWarningCount += 1;
-      warnings.push(`Duplicate chapter "${trimmedTitle}" detected in preview.`);
-    }
-    seenChapters.add(key);
-
-    const seenSubs = new Set<string>();
-    for (const sub of ch.subtopics) {
-      const subTitle = sub.title.trim();
-      if (!subTitle) continue;
-      const subKey = subTitle.toLowerCase();
-      if (seenSubs.has(subKey)) {
+  for (const unit of units) {
+    const uTitle = unit.title.trim();
+    if (!uTitle) {
+      warnings.push("One or more units have an empty title.");
+    } else {
+      const uKey = uTitle.toLowerCase();
+      if (existingUnits.has(uKey)) {
         duplicateWarningCount += 1;
         warnings.push(
-          `Duplicate subtopic "${subTitle}" in chapter "${trimmedTitle}".`,
+          `Unit "${uTitle}" already exists — new chapters will be merged without overwriting progress.`,
         );
       }
-      seenSubs.add(subKey);
+      if (seenUnits.has(uKey)) {
+        duplicateWarningCount += 1;
+        warnings.push(`Duplicate unit "${uTitle}" detected in preview.`);
+      }
+      seenUnits.add(uKey);
+    }
+
+    if (unit.chapters.length === 0) {
+      warnings.push(`Unit "${uTitle || "Untitled"}" has no chapters.`);
+    }
+
+    for (const ch of unit.chapters) {
+      const cTitle = ch.title.trim();
+      if (!cTitle) {
+        warnings.push("One or more chapters have an empty title.");
+        continue;
+      }
+      if (ch.subtopics.length === 0) {
+        warnings.push(`Chapter "${cTitle}" has no subtopics.`);
+      }
+
+      const cKey = cTitle.toLowerCase();
+      if (existingChapters.has(cKey)) {
+        duplicateWarningCount += 1;
+        warnings.push(
+          `Chapter "${cTitle}" already exists — new subtopics will be merged without overwriting progress.`,
+        );
+      }
+      if (seenChapters.has(cKey)) {
+        duplicateWarningCount += 1;
+        warnings.push(`Duplicate chapter "${cTitle}" detected in preview.`);
+      }
+      seenChapters.add(cKey);
+
+      const seenSubs = new Set<string>();
+      for (const sub of ch.subtopics) {
+        const sTitle = sub.title.trim();
+        if (!sTitle) continue;
+        const sKey = sTitle.toLowerCase();
+        if (seenSubs.has(sKey)) {
+          duplicateWarningCount += 1;
+          warnings.push(`Duplicate subtopic "${sTitle}" in "${cTitle}".`);
+        }
+        seenSubs.add(sKey);
+      }
     }
   }
 
   if (unclassified.length > 0) {
     warnings.push(
-      `${unclassified.length} unclassified ${unclassified.length === 1 ? "line" : "lines"} need manual review before importing.`,
+      `${unclassified.length} unclassified ${unclassified.length === 1 ? "line" : "lines"} need manual review.`,
     );
   }
 
@@ -118,112 +167,192 @@ export function computeSyllabusWarnings(
 
 export function parseRawSyllabus(
   rawText: string,
+  existingUnitTitles: string[] = [],
   existingChapterTitles: string[] = [],
 ): SyllabusParseResult {
   const normalized = rawText.replace(/\r\n/g, "\n").trim();
   if (!normalized) {
     return {
-      chapters: [],
+      units: [],
       unclassified: [],
       warnings: [],
       duplicateWarningCount: 0,
     };
   }
 
-  const chapters: ParsedChapterDraft[] = [];
+  const units: ParsedUnitDraft[] = [];
   const unclassified: UnclassifiedLineDraft[] = [];
   let seq = 0;
   const nextId = (prefix: string) => `${prefix}-${++seq}`;
 
-  const blocks = normalized
-    .split(/\n\s*\n+/)
-    .map((b) => b.split("\n").filter((line) => line.trim().length > 0))
-    .filter((lines) => lines.length > 0);
+  const rawLines = normalized.split("\n");
+  const nonEmptyLines = rawLines.filter((l) => l.trim().length > 0);
 
-  // Check if decimal textbook numbering (1. / 1.1) or explicit headings are present
-  const allLines = normalized
-    .split("\n")
-    .filter((line) => line.trim().length > 0);
-  const hasDecimalNumbering = allLines.some((l) =>
-    DECIMAL_SUBTOPIC_RE.test(l.trim()),
-  );
-  const hasExplicitChapters = allLines.some((l) =>
-    EXPLICIT_CHAPTER_RE.test(l.trim()),
-  );
+  const hasAnyUnitHeading = nonEmptyLines.some((l) => {
+    const unwrapped = unwrapDecorations(l);
+    return UNIT_RE.test(unwrapped);
+  });
 
-  if (blocks.length > 1 && !hasDecimalNumbering && !hasExplicitChapters) {
-    for (const lines of blocks) {
-      if (lines.length === 1) {
-        // Single isolated line between blank lines: ambiguous — flag as unclassified
-        unclassified.push({
-          id: nextId("unc"),
-          text: lines[0]!.trim(),
-        });
+  if (hasAnyUnitHeading) {
+    let currentUnit: ParsedUnitDraft | null = null;
+    let currentChapter: ParsedChapterDraft | null = null;
+    let sawBlankLine = false;
+
+    for (const rawLine of rawLines) {
+      if (rawLine.trim().length === 0) {
+        sawBlankLine = true;
         continue;
       }
 
-      const firstLine = lines[0]!;
-      const title = cleanHeading(firstLine) || firstLine.trim();
-      const subtopics: ParsedSubtopicDraft[] = [];
+      const indentMatch = /^(\s*)/.exec(rawLine);
+      const indent = indentMatch
+        ? indentMatch[1]!.replace(/\t/g, "  ").length
+        : 0;
+      const trimmed = rawLine.trim();
+      const unwrapped = unwrapDecorations(trimmed);
 
-      for (let i = 1; i < lines.length; i += 1) {
-        const cleaned = cleanSubtopic(lines[i]!);
-        if (cleaned) {
-          subtopics.push({ id: nextId("sub"), title: cleaned });
-        }
+      const isUnit = UNIT_RE.test(unwrapped);
+      const isBullet = BULLET_RE.test(trimmed);
+      const isDecimalSub = DECIMAL_SUB_RE.test(unwrapped);
+      const isExplicitChapter = EXPLICIT_CHAPTER_RE.test(unwrapped);
+      const isTopNumbered =
+        TOP_NUMBERED_RE.test(unwrapped) && !isDecimalSub && indent <= 2;
+      const isAlphaHeading = ALPHA_UPPER_RE.test(unwrapped) && indent <= 2;
+
+      if (isUnit) {
+        // Close previous chapter & unit, start a fresh unit
+        currentUnit = {
+          id: nextId("unit"),
+          title: cleanUnitTitle(trimmed) || unwrapped,
+          chapters: [],
+        };
+        units.push(currentUnit);
+        currentChapter = null;
+        sawBlankLine = false;
+        continue;
       }
 
-      chapters.push({ id: nextId("ch"), title, subtopics });
+      if (!currentUnit) {
+        // Content appearing before the first Unit heading -> unclassified
+        unclassified.push({ id: nextId("unc"), text: trimmed });
+        sawBlankLine = false;
+        continue;
+      }
+
+      const startsNewChapter =
+        isExplicitChapter ||
+        isTopNumbered ||
+        isAlphaHeading ||
+        (!isBullet &&
+          !isDecimalSub &&
+          indent === 0 &&
+          (!currentChapter || (sawBlankLine && currentChapter.subtopics.length > 0)));
+
+      if (startsNewChapter) {
+        currentChapter = {
+          id: nextId("ch"),
+          title: cleanChapterTitle(trimmed) || unwrapped,
+          subtopics: [],
+        };
+        currentUnit.chapters.push(currentChapter);
+        sawBlankLine = false;
+        continue;
+      }
+
+      // Subtopic under current chapter
+      if (!currentChapter) {
+        currentChapter = {
+          id: nextId("ch"),
+          title: currentUnit.title,
+          subtopics: [],
+        };
+        currentUnit.chapters.push(currentChapter);
+      }
+
+      const cleanedSub = cleanSubtopicTitle(trimmed);
+      if (cleanedSub) {
+        currentChapter.subtopics.push({
+          id: nextId("sub"),
+          title: cleanedSub,
+        });
+      }
+      sawBlankLine = false;
     }
   } else {
-    let current: ParsedChapterDraft | null = null;
+    // Fallback when no Unit headings exist in the text: group chapters under Unit 1
+    const blocks = normalized
+      .split(/\n\s*\n+/)
+      .map((b) => b.split("\n").filter((line) => line.trim().length > 0))
+      .filter((lines) => lines.length > 0);
 
-    for (const rawLine of allLines) {
-      const isIndented = /^\s{2,}|\t/.test(rawLine);
-      const trimmed = rawLine.trim();
-      const isDecimalSub = DECIMAL_SUBTOPIC_RE.test(trimmed);
-      const isBullet = BULLET_OR_SUB_RE.test(trimmed);
-      const isExplicit = EXPLICIT_CHAPTER_RE.test(trimmed) && !isIndented;
-      const isTopNumbered =
-        TOP_NUMBERED_HEADING_RE.test(trimmed) && !isIndented && !isDecimalSub;
-      const isAlphaHeading = ALPHA_HEADING_RE.test(trimmed) && !isIndented;
+    const defaultUnit: ParsedUnitDraft = {
+      id: nextId("unit"),
+      title: "Unit 1",
+      chapters: [],
+    };
 
-      if (
-        isExplicit ||
-        (hasDecimalNumbering && isTopNumbered) ||
-        isAlphaHeading
-      ) {
-        const title = cleanHeading(trimmed) || trimmed;
-        current = { id: nextId("ch"), title, subtopics: [] };
-        chapters.push(current);
-      } else if (isIndented || isBullet || isDecimalSub) {
-        const cleaned = cleanSubtopic(trimmed);
-        if (!current) {
-          unclassified.push({ id: nextId("unc"), text: trimmed });
-        } else if (cleaned) {
-          current.subtopics.push({ id: nextId("sub"), title: cleaned });
+    if (blocks.length > 1) {
+      for (const lines of blocks) {
+        if (lines.length === 1) {
+          unclassified.push({ id: nextId("unc"), text: lines[0]!.trim() });
+          continue;
         }
-      } else if (
-        !current ||
-        (current.subtopics.length > 0 && !isTopNumbered)
-      ) {
-        const title = cleanHeading(trimmed) || trimmed;
-        current = { id: nextId("ch"), title, subtopics: [] };
-        chapters.push(current);
-      } else {
-        const cleaned = cleanSubtopic(trimmed);
-        if (cleaned) {
-          current.subtopics.push({ id: nextId("sub"), title: cleaned });
+        const chTitle =
+          cleanChapterTitle(lines[0]!) || unwrapDecorations(lines[0]!);
+        const subtopics: ParsedSubtopicDraft[] = [];
+        for (let i = 1; i < lines.length; i += 1) {
+          const cleaned = cleanSubtopicTitle(lines[i]!);
+          if (cleaned) subtopics.push({ id: nextId("sub"), title: cleaned });
+        }
+        defaultUnit.chapters.push({
+          id: nextId("ch"),
+          title: chTitle,
+          subtopics,
+        });
+      }
+    } else {
+      let currentChapter: ParsedChapterDraft | null = null;
+      for (const rawLine of nonEmptyLines) {
+        const isIndented = /^\s{2,}|\t/.test(rawLine);
+        const trimmed = rawLine.trim();
+        const unwrapped = unwrapDecorations(trimmed);
+        const isSub =
+          isIndented ||
+          BULLET_RE.test(trimmed) ||
+          DECIMAL_SUB_RE.test(unwrapped);
+
+        if (!isSub && (!currentChapter || currentChapter.subtopics.length > 0)) {
+          currentChapter = {
+            id: nextId("ch"),
+            title: cleanChapterTitle(trimmed) || unwrapped,
+            subtopics: [],
+          };
+          defaultUnit.chapters.push(currentChapter);
+        } else if (currentChapter) {
+          const cleaned = cleanSubtopicTitle(trimmed);
+          if (cleaned) {
+            currentChapter.subtopics.push({
+              id: nextId("sub"),
+              title: cleaned,
+            });
+          }
+        } else {
+          unclassified.push({ id: nextId("unc"), text: trimmed });
         }
       }
+    }
+
+    if (defaultUnit.chapters.length > 0) {
+      units.push(defaultUnit);
     }
   }
 
   const { warnings, duplicateWarningCount } = computeSyllabusWarnings(
-    chapters,
+    units,
     unclassified,
+    existingUnitTitles,
     existingChapterTitles,
   );
 
-  return { chapters, unclassified, warnings, duplicateWarningCount };
+  return { units, unclassified, warnings, duplicateWarningCount };
 }

@@ -17,12 +17,29 @@ export const createCourseSchema = z.object({
   description: z
     .string()
     .trim()
-    .max(1000, "Description must be 1000 characters or fewer.")
     .optional()
     .nullable(),
 });
 
 export const updateCourseSchema = createCourseSchema.partial();
+
+export const createUnitSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Unit name is required.")
+    .max(180, "Unit name must be 180 characters or fewer."),
+});
+
+export const updateUnitSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Unit name is required.")
+    .max(180, "Unit name must be 180 characters or fewer.")
+    .optional(),
+  sortOrder: z.number().int().min(0).optional(),
+});
 
 export const createChapterSchema = z.object({
   title: z
@@ -30,9 +47,19 @@ export const createChapterSchema = z.object({
     .trim()
     .min(1, "Chapter name is required.")
     .max(180, "Chapter name must be 180 characters or fewer."),
+  unitId: z.string().uuid("Invalid unit ID.").optional().nullable(),
 });
 
-export const updateChapterSchema = createChapterSchema.partial();
+export const updateChapterSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Chapter name is required.")
+    .max(180, "Chapter name must be 180 characters or fewer.")
+    .optional(),
+  unitId: z.string().uuid("Invalid unit ID.").optional().nullable(),
+  sortOrder: z.number().int().min(0).optional(),
+});
 
 export const createSubtopicSchema = z.object({
   title: z
@@ -51,19 +78,34 @@ export const updateSubtopicSchema = z.object({
     .max(200, "Subtopic name must be 200 characters or fewer.")
     .optional(),
   status: courseSubtopicStatusSchema.optional(),
+  sortOrder: z.number().int().min(0).optional(),
 });
 
 export const importSyllabusSchema = z.object({
-  chapters: z
+  mode: z.enum(["MERGE", "REPLACE"]).default("MERGE"),
+  units: z
     .array(
       z.object({
-        title: z.string().trim().min(1, "Chapter title cannot be empty.").max(180),
-        subtopics: z.array(
-          z.string().trim().min(1, "Subtopic title cannot be empty.").max(200),
+        title: z.string().trim().min(1, "Unit title cannot be empty.").max(180),
+        chapters: z.array(
+          z.object({
+            title: z
+              .string()
+              .trim()
+              .min(1, "Chapter title cannot be empty.")
+              .max(180),
+            subtopics: z.array(
+              z
+                .string()
+                .trim()
+                .min(1, "Subtopic title cannot be empty.")
+                .max(200),
+            ),
+          }),
         ),
       }),
     )
-    .min(1, "Add at least one chapter to import."),
+    .min(1, "Add at least one unit to import."),
 });
 
 export type CourseSubtopicStatusValue = z.infer<
@@ -71,6 +113,8 @@ export type CourseSubtopicStatusValue = z.infer<
 >;
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
+export type CreateUnitInput = z.infer<typeof createUnitSchema>;
+export type UpdateUnitInput = z.infer<typeof updateUnitSchema>;
 export type CreateChapterInput = z.infer<typeof createChapterSchema>;
 export type UpdateChapterInput = z.infer<typeof updateChapterSchema>;
 export type CreateSubtopicInput = z.infer<typeof createSubtopicSchema>;

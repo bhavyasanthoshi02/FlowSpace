@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import type { CourseSummaryItem } from "@/lib/courses/service";
@@ -22,6 +23,7 @@ export function CoursesOverview({
 }: {
   initialCourses: CourseSummaryItem[];
 }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -236,15 +238,24 @@ export function CoursesOverview({
                 : null;
 
             return (
-              <article key={course.id} className={styles.courseCard}>
+              <article
+                key={course.id}
+                className={styles.courseCard}
+                style={{ cursor: "pointer" }}
+                onClick={() => router.push(`/courses/${course.id}`)}
+              >
                 <div className={styles.courseCardTop}>
                   <Link
                     href={`/courses/${course.id}`}
                     className={styles.courseTitleLink}
+                    onClick={(e) => e.stopPropagation()}
                   >
                     {course.name}
                   </Link>
-                  <div className={styles.actionsRow}>
+                  <div
+                    className={styles.actionsRow}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       type="button"
                       className={styles.secondaryButton}
@@ -295,16 +306,21 @@ export function CoursesOverview({
 
                 <div className={styles.actionsRow}>
                   <span className={styles.pill}>
+                    {course.totalUnits}{" "}
+                    {course.totalUnits === 1 ? "unit" : "units"}
+                  </span>
+                  <span className={styles.pill}>
                     {course.totalChapters}{" "}
                     {course.totalChapters === 1 ? "chapter" : "chapters"}
+                  </span>
+                  <span className={styles.pill}>
+                    {course.totalSubtopics} subtopics
                   </span>
                   {pct !== null ? (
                     <span className={`${styles.pill} ${styles.pillSage}`}>
                       {pct}% known
                     </span>
-                  ) : (
-                    <span className={styles.pill}>No subtopics yet</span>
-                  )}
+                  ) : null}
                 </div>
 
                 <div className={styles.courseFooter}>
