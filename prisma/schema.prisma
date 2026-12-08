@@ -128,6 +128,8 @@ model User {
   courseUnits             CourseUnit[]
   courseChapters          CourseChapter[]
   courseSubtopics         CourseSubtopic[]
+  studyActivityDays       StudyActivityDay[]
+  exams                   Exam[]
 
   @@map("users")
 }
@@ -763,6 +765,7 @@ model Course {
   user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   units    CourseUnit[]
   chapters CourseChapter[]
+  exams    Exam[]
 
   @@unique([id, userId])
   @@index([userId, deletedAt])
@@ -829,4 +832,43 @@ model CourseSubtopic {
   @@index([userId, chapterId, sortOrder])
   @@index([userId, deletedAt])
   @@map("course_subtopics")
+}
+
+// ============================================================================
+// Study Streaks & Exam Countdown
+// ============================================================================
+
+model StudyActivityDay {
+  id               String   @id @default(uuid())
+  userId           String
+  activityDate     String   // YYYY-MM-DD local calendar date
+  activityCount    Int      @default(1)
+  lastActivityType String   @default("STUDY")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityDate])
+  @@index([userId, activityDate])
+  @@map("study_activity_days")
+}
+
+model Exam {
+  id          String    @id @default(uuid())
+  userId      String
+  courseId    String?
+  name        String
+  description String?
+  examDate    DateTime
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course? @relation(fields: [courseId, userId], references: [id, userId], onDelete: NoAction)
+
+  @@index([userId, deletedAt])
+  @@index([userId, examDate])
+  @@map("exams")
 }

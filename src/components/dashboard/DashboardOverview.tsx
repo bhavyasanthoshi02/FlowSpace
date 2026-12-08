@@ -5,7 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useLocalTime } from "@/hooks/useLocalTime";
 import type { DashboardOverviewData } from "@/lib/dashboard/service";
+import { ExamCountdownCard } from "./ExamCountdownCard";
+import { StudyStreaksCard } from "./StudyStreaksCard";
 import styles from "./DashboardOverview.module.css";
+import widgetStyles from "./DashboardWidgets.module.css";
 
 interface DashboardOverviewProps {
   userName?: string | null;
@@ -263,6 +266,12 @@ export function DashboardOverview({
             )}
           </div>
         </section>
+      </div>
+
+      {/* Study Streaks + Exam Countdown */}
+      <div className={widgetStyles.widgetGrid}>
+        <StudyStreaksCard />
+        <ExamCountdownCard />
       </div>
 
       {/* E. Recent Activity */}

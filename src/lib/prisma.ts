@@ -12,6 +12,8 @@ const isStaleClient =
     typeof (cachedPrisma as unknown as Record<string, unknown>).hackathon ===
       "undefined" ||
     typeof (cachedPrisma as unknown as Record<string, unknown>).course ===
+      "undefined" ||
+    typeof (cachedPrisma as unknown as Record<string, unknown>).exam ===
       "undefined");
 
 export const prisma =

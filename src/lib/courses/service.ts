@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { assertUserOwnership } from "@/lib/ownership";
 import { prisma } from "@/lib/prisma";
+import { recordStudyActivity } from "@/lib/streaks/service";
 import type {
   CourseSubtopicStatusValue,
   CreateChapterInput,
@@ -708,7 +709,7 @@ export async function updateSubtopic(
   }
   assertUserOwnership(existing.userId, userId);
 
-  return prisma.courseSubtopic.update({
+  const updated = await prisma.courseSubtopic.update({
     where: { id: subtopicId },
     data: {
       ...(input.title !== undefined ? { title: input.title } : {}),
@@ -716,6 +717,12 @@ export async function updateSubtopic(
       ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
     },
   });
+
+  if (input.status === "KNOW_IT" || input.status === "CONFIDENT") {
+    await recordStudyActivity(userId, "COURSE_SUBTOPIC");
+  }
+
+  return updated;
 }
 
 export async function deleteSubtopic(
