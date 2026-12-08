@@ -124,6 +124,9 @@ model User {
   codingProblems          CodingProblem[]
   hackathons              Hackathon[]
   openSourceContributions OpenSourceContribution[]
+  courses                 Course[]
+  courseChapters          CourseChapter[]
+  courseSubtopics         CourseSubtopic[]
 
   @@map("users")
 }
@@ -735,4 +738,70 @@ model OpenSourceContribution {
   @@index([userId, deletedAt])
   @@index([userId, status])
   @@map("open_source_contributions")
+}
+
+// ============================================================================
+// Courses & Learning Tracker (Independent from My Semester)
+// ============================================================================
+
+enum CourseSubtopicStatus {
+  NOT_STARTED
+  KNOW_IT
+  CONFIDENT
+}
+
+model Course {
+  id          String    @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapters CourseChapter[]
+
+  @@unique([id, userId])
+  @@index([userId, deletedAt])
+  @@map("courses")
+}
+
+model CourseChapter {
+  id        String    @id @default(uuid())
+  userId    String
+  courseId  String
+  title     String
+  sortOrder Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course           @relation(fields: [courseId, userId], references: [id, userId], onDelete: Cascade)
+  subtopics CourseSubtopic[]
+
+  @@unique([id, userId])
+  @@index([userId, courseId, sortOrder])
+  @@index([userId, deletedAt])
+  @@map("course_chapters")
+}
+
+model CourseSubtopic {
+  id        String               @id @default(uuid())
+  userId    String
+  chapterId String
+  title     String
+  status    CourseSubtopicStatus @default(NOT_STARTED)
+  sortOrder Int                  @default(0)
+  deletedAt DateTime?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapter CourseChapter @relation(fields: [chapterId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@index([userId, chapterId, sortOrder])
+  @@index([userId, deletedAt])
+  @@map("course_subtopics")
 }

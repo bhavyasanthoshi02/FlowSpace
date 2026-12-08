@@ -35,6 +35,13 @@ export const NAVIGATION_ITEMS: readonly NavItem[] = [
     description: "Track semesters, subjects, syllabus progress, and study materials.",
   },
   {
+    id: "courses",
+    label: "Courses",
+    href: "/courses",
+    icon: "book-open",
+    description: "Organize independent courses, paste syllabi, and track topic confidence.",
+  },
+  {
     id: "notes",
     label: "My Notes",
     href: "/notes",
