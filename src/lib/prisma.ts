@@ -7,8 +7,10 @@ const globalForPrisma = globalThis as unknown as {
 const cachedPrisma = globalForPrisma.prisma;
 const isStaleClient =
   cachedPrisma !== undefined &&
-  typeof (cachedPrisma as unknown as Record<string, unknown>).codingProfile ===
-    "undefined";
+  (typeof (cachedPrisma as unknown as Record<string, unknown>).codingProfile ===
+    "undefined" ||
+    typeof (cachedPrisma as unknown as Record<string, unknown>).hackathon ===
+      "undefined");
 
 export const prisma =
   !cachedPrisma || isStaleClient

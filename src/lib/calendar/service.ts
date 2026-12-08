@@ -29,6 +29,9 @@ export interface CalendarEventItem {
   endsAt: string | null;
   reminderAt: string | null;
   dateKey: string;
+  sourceType?: string | null;
+  sourceId?: string | null;
+  sourceEventKind?: string | null;
 }
 
 export interface CalendarTaskItem {
@@ -51,6 +54,9 @@ function serializeEvent(event: {
   startsAt: Date;
   endsAt: Date | null;
   reminderAt: Date | null;
+  sourceType?: string | null;
+  sourceId?: string | null;
+  sourceEventKind?: string | null;
 }): CalendarEventItem {
   return {
     id: event.id,
@@ -62,6 +68,9 @@ function serializeEvent(event: {
     endsAt: event.endsAt ? event.endsAt.toISOString() : null,
     reminderAt: event.reminderAt ? event.reminderAt.toISOString() : null,
     dateKey: toDateKey(event.startsAt),
+    sourceType: event.sourceType ?? null,
+    sourceId: event.sourceId ?? null,
+    sourceEventKind: event.sourceEventKind ?? null,
   };
 }
 

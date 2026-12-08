@@ -38,7 +38,7 @@ export interface DashboardSemesterSummary {
 
 export interface DashboardActivityItem {
   id: string;
-  kind: "TASK" | "NOTE" | "PROJECT" | "RESOURCE";
+  kind: "TASK" | "NOTE" | "HACKATHON" | "OPEN_SOURCE" | "RESOURCE";
   title: string;
   meta: string;
   href: string;
@@ -65,7 +65,8 @@ export async function getDashboardOverview(
     currentSemesterRow,
     recentTasks,
     recentNotes,
-    recentProjects,
+    recentHackathons,
+    recentOpenSource,
     recentFiles,
   ] = await Promise.all([
     // Single query for all active tasks (used for both pendingTasks count and tasksDueToday)
@@ -143,11 +144,28 @@ export async function getDashboardOverview(
       take: 3,
       select: { id: true, title: true, updatedAt: true },
     }),
-    prisma.project.findMany({
-      where: { userId, deletedAt: null, archivedAt: null },
+    prisma.hackathon.findMany({
+      where: { userId, deletedAt: null },
       orderBy: { updatedAt: "desc" },
       take: 3,
-      select: { id: true, name: true, status: true, updatedAt: true },
+      select: {
+        id: true,
+        name: true,
+        participationStatus: true,
+        updatedAt: true,
+      },
+    }),
+    prisma.openSourceContribution.findMany({
+      where: { userId, deletedAt: null },
+      orderBy: { updatedAt: "desc" },
+      take: 3,
+      select: {
+        id: true,
+        title: true,
+        organizationName: true,
+        status: true,
+        updatedAt: true,
+      },
     }),
     prisma.fileAsset.findMany({
       where: { userId, deletedAt: null, archivedAt: null },
@@ -254,13 +272,21 @@ export async function getDashboardOverview(
       href: "/notes",
       updatedAt: n.updatedAt.toISOString(),
     })),
-    ...recentProjects.map((p) => ({
-      id: `project-${p.id}`,
-      kind: "PROJECT" as const,
-      title: p.name,
-      meta: `Project · ${p.status.replace("_", " ").toLowerCase()}`,
-      href: "/projects",
-      updatedAt: p.updatedAt.toISOString(),
+    ...recentHackathons.map((h) => ({
+      id: `hackathon-${h.id}`,
+      kind: "HACKATHON" as const,
+      title: h.name,
+      meta: `Hackathon · ${h.participationStatus.replace("_", " ").toLowerCase()}`,
+      href: "/hackathons",
+      updatedAt: h.updatedAt.toISOString(),
+    })),
+    ...recentOpenSource.map((o) => ({
+      id: `opensource-${o.id}`,
+      kind: "OPEN_SOURCE" as const,
+      title: `${o.title} (${o.organizationName})`,
+      meta: `Open Source · ${o.status.replace("_", " ").toLowerCase()}`,
+      href: "/hackathons?tab=open-source",
+      updatedAt: o.updatedAt.toISOString(),
     })),
     ...recentFiles.map((f) => ({
       id: `resource-${f.id}`,

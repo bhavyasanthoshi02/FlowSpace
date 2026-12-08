@@ -49,11 +49,11 @@ export const NAVIGATION_ITEMS: readonly NavItem[] = [
     description: "Curate learning resources, bookmarks, and reference documents.",
   },
   {
-    id: "projects",
-    label: "My Projects",
-    href: "/projects",
+    id: "hackathons",
+    label: "Hackathons & Open Source",
+    href: "/hackathons",
     icon: "folder-git-2",
-    description: "Connect GitHub repositories and maintain project documentation.",
+    description: "Track hackathons, open-source contributions, deadlines, and outcomes.",
   },
   {
     id: "competitive-coding",
