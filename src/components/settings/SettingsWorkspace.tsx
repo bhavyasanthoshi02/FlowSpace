@@ -208,7 +208,7 @@ export function SettingsWorkspace() {
     setIsSigningOut(true);
     try {
       await signOut();
-      router.push("/login");
+      router.push("/sign-in");
       router.refresh();
     } finally {
       setIsSigningOut(false);
