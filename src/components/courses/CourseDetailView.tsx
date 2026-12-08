@@ -12,10 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  parseRawSyllabus,
-  type ParsedChapterDraft,
-} from "@/lib/courses/parser";
+import { SyllabusImporter } from "./SyllabusImporter";
 import type { CourseDetailData } from "@/lib/courses/service";
 import styles from "./Courses.module.css";
 
@@ -37,12 +34,6 @@ export function CourseDetailView({
 
   // Raw Text Syllabus Import state
   const [showImport, setShowImport] = useState(false);
-  const [rawSyllabus, setRawSyllabus] = useState("");
-  const [previewChapters, setPreviewChapters] = useState<ParsedChapterDraft[]>(
-    [],
-  );
-  const [previewWarnings, setPreviewWarnings] = useState<string[]>([]);
-  const [hasPreviewed, setHasPreviewed] = useState(false);
 
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -121,23 +112,15 @@ export function CourseDetailView({
   });
 
   const importMutation = useMutation({
-    mutationFn: async () => {
-      const payload = {
-        chapters: previewChapters
-          .map((ch) => ({
-            title: ch.title.trim(),
-            subtopics: ch.subtopics
-              .map((s) => s.title.trim())
-              .filter(Boolean),
-          }))
-          .filter((ch) => ch.title.length > 0),
-      };
+    mutationFn: async (
+      chapters: Array<{ title: string; subtopics: string[] }>,
+    ) => {
       const res = await fetch(
         `/api/courses/${encodeURIComponent(courseId)}/import`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ chapters }),
         },
       );
       const data = (await res.json()) as {
@@ -155,10 +138,6 @@ export function CourseDetailView({
     },
     onSuccess: (summary) => {
       setShowImport(false);
-      setRawSyllabus("");
-      setPreviewChapters([]);
-      setPreviewWarnings([]);
-      setHasPreviewed(false);
       setFeedback({
         type: "success",
         text: `Imported ${summary.chaptersAdded} new chapters and ${summary.subtopicsAdded} subtopics${summary.skippedDuplicates > 0 ? ` (${summary.skippedDuplicates} duplicates skipped)` : ""}.`,
@@ -174,21 +153,6 @@ export function CourseDetailView({
     if (!chapterTitle.trim()) return;
     saveChapterMutation.mutate();
   }
-
-  function handlePreviewSyllabus() {
-    const result = parseRawSyllabus(
-      rawSyllabus,
-      course.chapters.map((c) => c.title),
-    );
-    setPreviewChapters(result.chapters);
-    setPreviewWarnings(result.warnings);
-    setHasPreviewed(true);
-  }
-
-  const totalPreviewSubtopics = previewChapters.reduce(
-    (sum, ch) => sum + ch.subtopics.length,
-    0,
-  );
 
   return (
     <section className={styles.workspace} aria-label={course.name}>
@@ -333,195 +297,12 @@ export function CourseDetailView({
 
       {/* Raw Text Syllabus Import Panel */}
       {showImport ? (
-        <div className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <h2 className={styles.panelTitle}>Import Syllabus from Raw Text</h2>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={() => {
-                setShowImport(false);
-                setHasPreviewed(false);
-              }}
-            >
-              <X size={14} /> Close
-            </button>
-          </div>
-
-          <div className={styles.field}>
-            <label htmlFor="raw-syllabus" className={styles.label}>
-              Paste raw syllabus text (separate chapters with blank lines, or
-              use headings / bullets)
-            </label>
-            <textarea
-              id="raw-syllabus"
-              className={styles.textarea}
-              value={rawSyllabus}
-              onChange={(e) => setRawSyllabus(e.target.value)}
-              placeholder={"Arrays\nIntroduction to Arrays\nArray Traversal\n\nLinked Lists\nSingly Linked List\nDoubly Linked List"}
-            />
-          </div>
-
-          <div className={styles.actionsRow}>
-            <button
-              type="button"
-              className={styles.primaryButton}
-              disabled={!rawSyllabus.trim()}
-              onClick={handlePreviewSyllabus}
-            >
-              Preview Parsed Chapters
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={() => {
-                setShowImport(false);
-                setHasPreviewed(false);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-
-          {hasPreviewed ? (
-            <>
-              <div className={styles.actionsRow}>
-                <span className={`${styles.pill} ${styles.pillApricot}`}>
-                  {previewChapters.length} chapters detected
-                </span>
-                <span className={`${styles.pill} ${styles.pillSage}`}>
-                  {totalPreviewSubtopics} subtopics detected
-                </span>
-              </div>
-
-              {previewWarnings.map((w, i) => (
-                <div key={i} className={styles.bannerWarn}>
-                  {w}
-                </div>
-              ))}
-
-              {previewChapters.map((ch, chIdx) => (
-                <div key={ch.id} className={styles.previewChapter}>
-                  <div className={styles.actionsRow}>
-                    <input
-                      type="text"
-                      className={styles.input}
-                      aria-label={`Chapter ${chIdx + 1} title`}
-                      value={ch.title}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setPreviewChapters((prev) =>
-                          prev.map((item) =>
-                            item.id === ch.id ? { ...item, title: val } : item,
-                          ),
-                        );
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      onClick={() =>
-                        setPreviewChapters((prev) =>
-                          prev.map((item) =>
-                            item.id === ch.id
-                              ? {
-                                  ...item,
-                                  subtopics: [
-                                    ...item.subtopics,
-                                    {
-                                      id: `sub-${Date.now()}`,
-                                      title: "New subtopic",
-                                    },
-                                  ],
-                                }
-                              : item,
-                          ),
-                        )
-                      }
-                    >
-                      <Plus size={13} /> Subtopic
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      aria-label="Remove chapter"
-                      onClick={() =>
-                        setPreviewChapters((prev) =>
-                          prev.filter((item) => item.id !== ch.id),
-                        )
-                      }
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-
-                  {ch.subtopics.map((sub) => (
-                    <div key={sub.id} className={styles.previewSubRow}>
-                      <input
-                        type="text"
-                        className={styles.input}
-                        value={sub.title}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setPreviewChapters((prev) =>
-                            prev.map((item) =>
-                              item.id === ch.id
-                                ? {
-                                    ...item,
-                                    subtopics: item.subtopics.map((s) =>
-                                      s.id === sub.id
-                                        ? { ...s, title: val }
-                                        : s,
-                                    ),
-                                  }
-                                : item,
-                            ),
-                          );
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className={styles.secondaryButton}
-                        aria-label="Remove subtopic"
-                        onClick={() =>
-                          setPreviewChapters((prev) =>
-                            prev.map((item) =>
-                              item.id === ch.id
-                                ? {
-                                    ...item,
-                                    subtopics: item.subtopics.filter(
-                                      (s) => s.id !== sub.id,
-                                    ),
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                      >
-                        <X size={13} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ))}
-
-              <div className={styles.actionsRow}>
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  disabled={
-                    previewChapters.length === 0 || importMutation.isPending
-                  }
-                  onClick={() => importMutation.mutate()}
-                >
-                  {importMutation.isPending
-                    ? "Importing..."
-                    : "Confirm & Import Syllabus"}
-                </button>
-              </div>
-            </>
-          ) : null}
-        </div>
+        <SyllabusImporter
+          existingChapterTitles={course.chapters.map((c) => c.title)}
+          isImporting={importMutation.isPending}
+          onConfirmImport={(chapters) => importMutation.mutate(chapters)}
+          onClose={() => setShowImport(false)}
+        />
       ) : null}
 
       {/* Chapter List */}
