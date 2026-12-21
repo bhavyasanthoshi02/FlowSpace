@@ -1,0 +1,541 @@
+.scrapbookPage {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 6px 8px 28px;
+  background-color: #FFFCF8;
+  color: #343A35;
+}
+
+/* Top minimal bar */
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  color: #343A35;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.backLink:hover {
+  background-color: rgba(163, 184, 157, 0.16);
+  transform: translateX(-2px);
+}
+
+.backText {
+  letter-spacing: -0.01em;
+}
+
+.monthControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.todayBtn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.3px solid rgba(74, 62, 53, 0.24);
+  background-color: #FFFCF8;
+  color: #343A35;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.todayBtn:hover:not(:disabled) {
+  background-color: #F6EFE6;
+  border-color: rgba(74, 62, 53, 0.45);
+}
+
+.todayBtn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.monthPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1.3px solid rgba(74, 62, 53, 0.28);
+  background-color: #FFFDF9;
+}
+
+.monthArrowBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  color: #343A35;
+  transition: background-color 140ms ease;
+}
+
+.monthArrowBtn:hover {
+  background-color: rgba(163, 184, 157, 0.2);
+}
+
+.monthLabel {
+  min-width: 132px;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #343A35;
+  letter-spacing: -0.01em;
+}
+
+/* Handwritten Title + Doodles */
+.titleBlock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 4px auto 14px;
+  position: relative;
+}
+
+.raysDoodle {
+  flex-shrink: 0;
+  transform: translateY(-10px);
+}
+
+.scriptTitle {
+  margin: 0;
+  font-family: var(--font-script), "Sacramento", cursive;
+  font-size: clamp(2.85rem, 6vw, 4.25rem);
+  font-weight: 400;
+  line-height: 1.08;
+  color: #2E2A26;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.cameraDoodle {
+  flex-shrink: 0;
+  transform: translateY(-4px);
+}
+
+/* Mood Colour Palette Legend */
+.paletteWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+
+.palette {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.paletteItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background-color: transparent;
+  color: #343A35;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.paletteItem:hover {
+  background-color: rgba(246, 239, 230, 0.85);
+  transform: translateY(-1px);
+}
+
+.paletteItemSelected {
+  background-color: #F6EFE6;
+  border-color: #4A3E35;
+  box-shadow: 0 2px 6px rgba(74, 62, 53, 0.09);
+}
+
+.paletteSwatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1.45px solid #4A3E35;
+  flex-shrink: 0;
+  transition: transform 150ms ease;
+}
+
+.paletteItemSelected .paletteSwatch {
+  transform: scale(1.06);
+}
+
+.clearBrushItem {
+  opacity: 0.82;
+}
+
+.clearBrushItem:hover,
+.clearBrushItem.paletteItemSelected {
+  opacity: 1;
+}
+
+.clearSwatch {
+  background-color: #FFFDF9;
+  border-style: dashed;
+  color: #4A3E35;
+}
+
+.paletteLabel {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #343A35;
+}
+
+.modeHint {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(52, 58, 53, 0.56);
+  text-align: center;
+}
+
+.errorBanner {
+  max-width: 560px;
+  margin: 0 auto 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(176, 80, 62, 0.35);
+  background-color: rgba(250, 217, 197, 0.35);
+  color: #7D3326;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Hanging Strings Board */
+.stringsBoard {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding-top: 6px;
+}
+
+.paintingCursor .cardBodyBtn {
+  cursor: crosshair;
+}
+
+.stringRow {
+  position: relative;
+  width: 100%;
+  padding-top: 16px;
+}
+
+.stringSvg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 62px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cardsTrack {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-evenly;
+  padding: 0 5.5%;
+  gap: 14px;
+}
+
+.cardSlot {
+  flex: 1 1 0;
+  max-width: 132px;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sag-y, 0px);
+}
+
+/* Polaroid Paper Card */
+.polaroidCard {
+  position: relative;
+  width: 100%;
+  background-color: #FFFDF9;
+  border: 1.45px solid #4A3E35;
+  border-radius: 9px;
+  padding: 8px 8px 7px;
+  box-shadow: 0 4px 10px rgba(74, 62, 53, 0.08);
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: top center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    border-color 180ms ease;
+}
+
+.polaroidCard:hover {
+  transform: rotate(0deg) translateY(-3px) scale(1.03);
+  box-shadow: 0 8px 18px rgba(74, 62, 53, 0.13);
+  z-index: 6;
+}
+
+.polaroidToday {
+  border-color: #343A35;
+  box-shadow: 0 0 0 2.5px rgba(246, 181, 143, 0.55), 0 4px 10px rgba(74, 62, 53, 0.1);
+}
+
+.clothespin {
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 1px 1px rgba(74, 62, 53, 0.16));
+}
+
+.cardBodyBtn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cardBodyBtn:focus-visible {
+  outline: 2px solid #F6B58F;
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+
+.photoArea {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.32 / 1;
+  border-radius: 5px;
+  background-color: #F4EFE7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 200ms ease;
+}
+
+.dateNumber {
+  font-family: var(--font-sans);
+  font-size: clamp(1.15rem, 2.2vw, 1.48rem);
+  font-weight: 600;
+  color: #2E2A26;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  user-select: none;
+}
+
+.todayDot {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #E38B59;
+}
+
+.reflectionDot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #556B55;
+  opacity: 0.72;
+}
+
+.quickEditBtn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background-color: rgba(255, 252, 248, 0.92);
+  border: 1px solid rgba(74, 62, 53, 0.25);
+  color: #4A3E35;
+  opacity: 0;
+  transition: opacity 150ms ease, background-color 140ms ease;
+}
+
+.polaroidCard:hover .quickEditBtn,
+.quickEditBtn:focus-visible {
+  opacity: 1;
+}
+
+.quickEditBtn:hover {
+  background-color: #F6B58F;
+}
+
+/* Polaroid Bottom Chin: 5 Work Satisfaction Dots */
+.satisfactionChin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 9px 2px 3px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 140ms ease;
+}
+
+.satisfactionChin:hover {
+  background-color: rgba(163, 184, 157, 0.14);
+}
+
+.satDot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 999px;
+  border: 1.15px solid rgba(74, 62, 53, 0.48);
+  background-color: transparent;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.satDotFilled {
+  background-color: #556B55;
+  border-color: #485B48;
+}
+
+/* Bottom Heart Doodle */
+.bottomDoodleRow {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px 0;
+}
+
+.heartDoodle {
+  opacity: 0.92;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .cardsTrack {
+    padding: 0 6%;
+    gap: 12px;
+  }
+
+  .cardSlot {
+    max-width: 140px;
+  }
+
+  .cameraDoodle {
+    width: 82px;
+    height: 60px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 580px) {
+  .scrapbookPage {
+    padding: 2px 0 20px;
+  }
+
+  .topBar {
+    margin-bottom: 6px;
+  }
+
+  .monthLabel {
+    min-width: 112px;
+    font-size: 0.85rem;
+  }
+
+  .titleBlock {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .raysDoodle {
+    width: 26px;
+    height: 24px;
+  }
+
+  .cameraDoodle {
+    width: 66px;
+    height: 48px;
+  }
+
+  .palette {
+    gap: 6px 10px;
+  }
+
+  .paletteLabel {
+    font-size: 0.84rem;
+  }
+
+  .stringsBoard {
+    gap: 20px;
+  }
+
+  .cardsTrack {
+    padding: 0 5%;
+    gap: 10px;
+  }
+
+  .polaroidCard {
+    padding: 6px 6px 5px;
+    border-radius: 8px;
+  }
+
+  .clothespin {
+    width: 14px;
+    height: 28px;
+    top: -16px;
+  }
+
+  .satisfactionChin {
+    gap: 3.5px;
+    padding: 7px 1px 2px;
+  }
+
+  .satDot {
+    width: 5.5px;
+    height: 5.5px;
+  }
+
+  .quickEditBtn {
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroidCard,
+  .paletteItem,
+  .backLink {
+    transition: none;
+  }
+}

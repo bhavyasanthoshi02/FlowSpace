@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
+import { Nunito, Sacramento } from "next/font/google";
 import type { ReactNode } from "react";
 import { QueryProvider } from "@/components/common/QueryProvider";
 import { APP_IDENTITY } from "@/constants/navigation";
@@ -10,6 +10,13 @@ const nunito = Nunito({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-nunito",
+  display: "swap",
+});
+
+const sacramento = Sacramento({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-script",
   display: "swap",
 });
 
@@ -31,7 +38,7 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en" className={nunito.variable}>
+    <html lang="en" className={`${nunito.variable} ${sacramento.variable}`}>
       <body className={nunito.className}>
         <QueryProvider>{children}</QueryProvider>
       </body>

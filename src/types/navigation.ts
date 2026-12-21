@@ -2,6 +2,7 @@ export type NavIconName =
   | "layout-dashboard"
   | "check-square"
   | "calendar"
+  | "smile"
   | "graduation-cap"
   | "file-text"
   | "book-open"

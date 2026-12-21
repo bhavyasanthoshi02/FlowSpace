@@ -8,6 +8,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
+  Smile,
   type LucideProps,
 } from "lucide-react";
 import type { NavIconName } from "@/types/navigation";
@@ -29,6 +30,8 @@ export function NavIcon({
       return <CheckSquare size={size} strokeWidth={strokeWidth} {...props} />;
     case "calendar":
       return <Calendar size={size} strokeWidth={strokeWidth} {...props} />;
+    case "smile":
+      return <Smile size={size} strokeWidth={strokeWidth} {...props} />;
     case "graduation-cap":
       return <GraduationCap size={size} strokeWidth={strokeWidth} {...props} />;
     case "file-text":

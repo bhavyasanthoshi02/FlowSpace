@@ -28,6 +28,13 @@ export const NAVIGATION_ITEMS: readonly NavItem[] = [
     description: "Organize schedules, academic deadlines, and reminders.",
   },
   {
+    id: "my-days",
+    label: "My Days",
+    href: "/my-days",
+    icon: "smile",
+    description: "Track your daily mood, work satisfaction, and reflections in a scrapbook journal.",
+  },
+  {
     id: "semester",
     label: "My Semester",
     href: "/semester",

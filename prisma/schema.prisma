@@ -130,6 +130,7 @@ model User {
   courseSubtopics         CourseSubtopic[]
   studyActivityDays       StudyActivityDay[]
   exams                   Exam[]
+  dailyMoodEntries        DailyMoodEntry[]
 
   @@map("users")
 }
@@ -871,4 +872,32 @@ model Exam {
   @@index([userId, deletedAt])
   @@index([userId, examDate])
   @@map("exams")
+}
+
+// ============================================================================
+// My Days (Scrapbook Mood & Work Satisfaction Tracker)
+// ============================================================================
+
+enum MoodLevel {
+  GREAT
+  HAPPY
+  OKAY
+  SAD
+}
+
+model DailyMoodEntry {
+  id           String     @id @default(uuid())
+  userId       String
+  entryDate    String     // YYYY-MM-DD local calendar date
+  mood         MoodLevel?
+  satisfaction Int?       // 1..5 work satisfaction rating
+  reflection   String?    // Optional daily reflection
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, entryDate])
+  @@index([userId, entryDate])
+  @@map("daily_mood_entries")
 }
